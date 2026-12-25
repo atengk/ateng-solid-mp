@@ -1,0 +1,88 @@
+/**
+ * 初始化 UniApp 构建期所需的最小生成文件（首次克隆执行 typecheck/build 防缺失报错）。
+ *
+ * @author Ateng
+ * @since 2026-12-25
+ */
+
+import fs from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+
+const srcDir = path.resolve(process.cwd(), 'src')
+const manifestPath = path.join(srcDir, 'manifest.json')
+const pagesPath = path.join(srcDir, 'pages.json')
+
+const baseManifest = {
+  h5: {
+    router: {
+      mode: 'hash',
+      base: './',
+    },
+  },
+}
+
+// 预置至少 2 个页面：规避冷克隆首次 build 时 UniApp 提前读取空 pages.json 报错，
+// 并防止 H5 端将 __UNI_FEATURE_PAGES__ 裁为 false 导致 vue-router 被 tree-shake。
+const basePages = {
+  globalStyle: {
+    navigationStyle: 'default',
+    navigationBarTitleText: 'Ateng Solid',
+    navigationBarBackgroundColor: '#FFFFFF',
+    navigationBarTextStyle: 'black',
+    backgroundColor: '#F6F7F9',
+  },
+  easycom: {
+    autoscan: true,
+    custom: {
+      '^wd-(.*)': '@wot-ui/ui/components/wd-$1/wd-$1.vue',
+    },
+  },
+  pages: [
+    {
+      path: 'pages/home/index',
+      type: 'home',
+      style: {
+        navigationBarTitleText: '首页',
+      },
+    },
+    {
+      path: 'pages/mine/index',
+      type: 'page',
+      style: {
+        navigationBarTitleText: '我的',
+      },
+    },
+  ],
+  subPackages: [],
+}
+
+fs.mkdirSync(srcDir, { recursive: true })
+
+let needManifest = !fs.existsSync(manifestPath)
+if (!needManifest) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'))
+    needManifest = !parsed || Object.keys(parsed).length === 0
+  }
+  catch {
+    needManifest = true
+  }
+}
+if (needManifest) {
+  fs.writeFileSync(manifestPath, `${JSON.stringify(baseManifest, null, 2)}\n`, 'utf-8')
+}
+
+let needPages = !fs.existsSync(pagesPath)
+if (!needPages) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(pagesPath, 'utf-8'))
+    needPages = !Array.isArray(parsed?.pages) || parsed.pages.length === 0
+  }
+  catch {
+    needPages = true
+  }
+}
+if (needPages) {
+  fs.writeFileSync(pagesPath, `${JSON.stringify(basePages, null, 2)}\n`, 'utf-8')
+}

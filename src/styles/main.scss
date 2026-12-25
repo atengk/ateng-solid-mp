@@ -1,0 +1,50 @@
+/**
+ * 全局视觉令牌、Wot UI v2 主题映射与移动端排版辅助样式（首期仅浅色模式）。
+ *
+ * @author Ateng
+ * @since 2026-12-25
+ */
+
+page,
+:root {
+  --solid-mp-primary: #1d4ed8;
+  --solid-mp-primary-hover: #1e40af;
+  --solid-mp-primary-soft: #eff6ff;
+  --solid-mp-bg-canvas: #f6f7f9;
+  --solid-mp-bg-surface: #ffffff;
+  --solid-mp-border: rgba(15, 23, 42, 0.08);
+  --solid-mp-price: #dc2626;
+  --solid-mp-success: #047857;
+  --solid-mp-warning: #92400e;
+  --solid-mp-text-primary: #0f172a;
+  --solid-mp-text-secondary: #475569;
+
+  --wot-color-theme: var(--solid-mp-primary);
+  --wot-color-success: var(--solid-mp-success);
+  --wot-color-warning: var(--solid-mp-warning);
+  --wot-color-danger: var(--solid-mp-price);
+
+  background-color: var(--solid-mp-bg-canvas);
+  color: var(--solid-mp-text-primary);
+  font-family:
+    'PingFang SC',
+    'HarmonyOS Sans SC',
+    'Microsoft YaHei',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.solid-card {
+  background-color: var(--solid-mp-bg-surface);
+  border: 1px solid var(--solid-mp-border);
+  border-radius: 12px;
+}
+
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}

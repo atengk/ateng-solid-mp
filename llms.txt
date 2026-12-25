@@ -1,0 +1,20 @@
+# ateng-solid-mp
+
+> `ateng-solid` 官方 C 端移动端小程序与 H5 消费端，仅面向微信小程序（一等公民）与 H5（预览与下游自动化验收载体），基于开源生态与 Wot UI v2 独立构建。
+
+## AI 编程助手必读约定
+
+- **依赖版本真源**：严禁在此硬编码依赖版本号，请查阅 [package.json](./package.json)。
+- **生态隔离与平台边界**：本仓豁免 `ateng-ui` PC 底座门禁，严禁引入 `@atengk/*`、严禁引入 `APP-PLUS` 或非微信/H5 平台包。
+- **1:1 文档保真**：完成业务功能并通过五步质量门禁与主包体积守卫后，按 [文档规范](./docs/agents/documentation-specification.md) 逆向沉淀。
+
+## 核心入口文档
+
+- [工程门面 README](./README.md): 工程定位、目录结构、本地启动与门禁命令
+- [工程规范 AGENTS](./AGENTS.md): 依赖边界、平台红线、`EXT:MALL` 裁剪围栏与 Git 纪律
+- [领域词汇表 CONTEXT](./CONTEXT.md): 消费端核心业务术语与禁用反模式词
+- [跨端通信契约](./docs/agents/contracts.md): 响应信封、错误码、多租户与 `/app/**` 契约真源
+- [编码与注释规范](./docs/agents/coding-standards.md): 模块拆分、注释规范与防 N+1 准则
+- [工单协作规范](./docs/agents/issue-tracker.md): 统一收口 `-R atengk/ateng-solid` `[mp]` 前缀工单约定
+- [子仓 ADR 索引](./docs/adr/README.md): 子仓级架构决策记录看板
+- [子仓规格索引](./docs/specs/README.md): 子仓内部技术规格索引

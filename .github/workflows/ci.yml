@@ -1,0 +1,169 @@
+# ==============================================================================
+# 工作流：ateng-solid-mp 移动端小程序持续集成流水线 (Node 22 + pnpm 11+)
+# 触发分支：main, dev
+# ==============================================================================
+
+name: MiniProgram CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+    types: [opened, edited, synchronize, reopened]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  validate-pr-title:
+    name: 校验 PR 标题规范
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: 校验 PR 标题符合 Conventional Commits
+        uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            docs
+            style
+            refactor
+            perf
+            test
+            build
+            ci
+            chore
+            revert
+
+  detect-changes:
+    name: 探测变更路径
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code_changed: ${{ steps.filter.outputs.code }}
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 分析改动文件类型
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            code:
+              - '**'
+              - '!*.md'
+              - '!**/*.md'
+              - '!docs/**'
+              - '!.gitignore'
+              - '!.editorconfig'
+              - '!LICENSE'
+              - '!NOTICE'
+
+  dependency-boundary-guard:
+    name: 校验生态隔离与主干依赖洁净度
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 禁止引入 @atengk/* 底座依赖
+        run: |
+          if grep -rnE --exclude-dir=node_modules --exclude-dir=dist '@atengk/' package.json pnpm-lock.yaml src __tests__ scripts 2>/dev/null; then
+            echo "::error::本仓为非 DOM 小程序生态端，严禁引入 @atengk/* 底座包！"
+            exit 1
+          fi
+
+      - name: 禁止 main 分支引入 yalc 与本地路径依赖
+        if: github.ref == 'refs/heads/main' || github.base_ref == 'main'
+        run: |
+          while IFS= read -r -d '' manifest; do
+            if [[ "$(basename "$manifest")" == "pnpm-lock.yaml" ]]; then
+              if grep -Eq 'file:\.yalc/|file:\.\./|yalc:|([^A-Za-z0-9_-]|^)file:.*\.tgz' "$manifest"; then
+                echo "::error file=$manifest::禁止在 main 分支 lockfile 中残留 yalc / file:../ / .tgz 本地路径依赖！"
+                exit 1
+              fi
+            else
+              if grep -Eq 'file:\.yalc/|file:\.\./|link:|yalc:|([^A-Za-z0-9_-]|^)file:.*\.tgz' "$manifest"; then
+                echo "::error file=$manifest::禁止在 main 分支残留 yalc / link / file:../ / .tgz 本地路径依赖！"
+                exit 1
+              fi
+            fi
+          done < <(find . \( -path '*/node_modules' -o -path '*/dist' -o -path '*/.git' \) -prune -o \( -name 'package.json' -o -name 'pnpm-lock.yaml' -o -name 'pnpm-workspace.yaml' \) -print0)
+
+  quality-gate:
+    name: 五步质量门禁与主包体积守卫 (Node 22 / pnpm)
+    runs-on: ubuntu-latest
+    needs: [detect-changes]
+    if: needs.detect-changes.outputs.code_changed != 'false'
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Shanghai
+    steps:
+      - name: 检出源码
+        uses: actions/checkout@v4
+
+      - name: 校验脚本与 Hooks 语法
+        run: |
+          if ls scripts/*.sh >/dev/null 2>&1; then
+            bash -n scripts/*.sh
+          fi
+          if [ -d .githooks ]; then
+            HOOK_FILES=$(grep -l '^#!' .githooks/* 2>/dev/null || true)
+            if [ -n "$HOOK_FILES" ]; then
+              echo "$HOOK_FILES" | xargs -r bash -n
+            fi
+          fi
+
+      - name: 安装 pnpm (按 packageManager 自动匹配)
+        uses: pnpm/action-setup@v4
+
+      - name: 设置 Node.js 22 环境
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: 执行 typecheck / lint / test / build:h5 / build:mp-weixin / check:size
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run typecheck
+          pnpm run lint
+          pnpm run test
+          pnpm run build:h5
+          pnpm run build:mp-weixin
+          pnpm run check:size
+
+  all-checks-passed:
+    name: 质量门禁终审 (All Checks Passed)
+    runs-on: ubuntu-latest
+    needs:
+      - detect-changes
+      - validate-pr-title
+      - dependency-boundary-guard
+      - quality-gate
+
+    if: always()
+    timeout-minutes: 5
+    steps:
+      - name: 汇总校验结果
+        run: |
+          for res in "${{ needs.validate-pr-title.result }}" "${{ needs.detect-changes.result }}" "${{ needs.dependency-boundary-guard.result }}" "${{ needs.quality-gate.result }}"; do
+            if [ "$res" = "failure" ] || [ "$res" = "cancelled" ]; then
+              echo "::error::MiniProgram CI 质量门禁检查失败！"
+              exit 1
+            fi
+          done
+          echo "✅ MiniProgram CI 全部门禁检查通过！"
