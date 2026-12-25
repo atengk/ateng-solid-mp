@@ -19,7 +19,7 @@ import {
 import type { MallAfterSaleVO, MallOrderVO } from '@/api/mall'
 import { resetRequestRuntime } from '@/api/request'
 import { AppApiError } from '@/api/types'
-import { createUniPinia } from '@/main'
+import { createUniPinia } from '@/stores/pinia'
 import {
   canCancelAfterSale,
   canConfirmReceiveOrder,

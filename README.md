@@ -4,7 +4,7 @@
 
 - **快速索引**：[AI 索引 llms.txt](./llms.txt) · [工程规范 AGENTS.md](./AGENTS.md) · [领域词汇表 CONTEXT.md](./CONTEXT.md) · [子仓 ADR-0001](./docs/adr/0001-custom-tabbar-and-thin-native-transport.md) · [Specs 索引](./docs/specs/README.md)
 - **开源许可**：[LICENSE](./LICENSE)（Apache-2.0） · [NOTICE](./NOTICE)（保留 `skiyee/unibest` 与 `@wot-ui/ui` 上游 MIT 声明）
-- **当前验证水位**：全站 19 页、40 项 `/app/**` 强类型手写契约、9 组离线 Vitest 单测文件与 `typecheck` / `lint` / `build:h5` / `build:mp-weixin` / `check:size`（实测主包 **`447.3 KiB / 1843.2 KiB`**）均已通过；按 `/implement-fast` 约定，`pnpm test`（Vitest 全量实跑）、单体/Cloud 网关双态 H5 手工联调冒烟与微信开发者工具实机导入校验尚待在联调收口窗口或下游 `Spec 11D` 执行。
+- **当前验证水位**：全站 19 页、40 项 `/app/**` 强类型手写契约与五步质量门禁（`typecheck` / `lint` / 9 组离线 Vitest 单测 `33/33` / `build:h5` / `build:mp-weixin` / `check:size`，主包 `< 1.8 MiB`）均已全部通过；单体/Cloud 网关双态 H5 手工联调与微信开发者工具实机验证待联调窗口或下游 `Spec 11D` 闭环。
 
 ---
 
@@ -42,7 +42,7 @@
 | 平台薄层 | `src/utils/platform.ts` | 全仓唯一 `#ifdef MP-WEIXIN` / `#ifdef H5` 条件编译边界 | `request.spec.ts` / `checkout-and-pay.spec.ts` |
 | 传输层 | `src/api/request.ts` · `src/api/types.ts` | 原生 `uni.request`/`uploadFile`、`Result<T>` 解包、双端 URL 解析与错码单飞兜底 | `request.spec.ts` |
 | 场景与格式 | `src/utils/scene.ts` · `src/utils/format.ts` · `src/utils/sku.ts` | `scene` 短键（`t`/`p`/`c`）解码、ES6 定点字符串金额格式化、倒计时、SKU 矩阵 | `tenant.spec.ts` / `money-and-time.spec.ts` / `sku-selector.spec.ts` |
-| 核心 Store | `src/stores/{tenant,auth,cart,session-hooks}.ts` | 启动引导与切店清态、单活会话与防嵌套回跳、受双门控的购物车同步与解耦钩子 | `tenant.spec.ts` / `auth.spec.ts` / `cart-and-tabbar.spec.ts` |
+| 核心 Store | `src/stores/{pinia,tenant,auth,cart,session-hooks}.ts` | 纯净 `createUniPinia` 工厂、启动引导与切店清态、单活会话与防嵌套回跳、受双门控的购物车同步与解耦钩子 | `tenant.spec.ts` / `auth.spec.ts` / `cart-and-tabbar.spec.ts` |
 | 全局壳与底栏 | `src/App.ku.vue` · `src/tabbar/{config.ts,SolidTabbar.vue}` · `src/components/BootFallbackView.vue` | 全局浮层、异常兜底与 4/2 Tab 动态自定义底栏 | `cart-and-tabbar.spec.ts` |
 | 分包交易编排 | `src/pages-mall/data/{pca-regions,checkout-session,checkout-flow,fulfillment-flow}.ts` | 三级区划、选址回传、防跳价/防重下单、收银轮询、履约权限与凭证校验（仅随 `pages-mall` 分包加载） | `checkout-and-pay.spec.ts` / `fulfillment-and-after-sale.spec.ts` |
 
@@ -80,7 +80,7 @@ ateng-solid-mp/
 │   ├── pages/                    # 【主包 5 页】home / category / cart / mine / auth/login
 │   ├── pages-member/             # 【分包 3 页】profile / tenant-switch / about
 │   ├── pages-mall/               # 【分包 11 页】data/* + product / address / order / after-sale
-│   ├── stores/                   # tenant / auth / cart / session-hooks
+│   ├── stores/                   # pinia / tenant / auth / cart / session-hooks
 │   ├── styles/                   # main.scss（Wot UI CSS 变量映射、安全区与 tabular-nums）
 │   ├── tabbar/                   # config.ts / SolidTabbar.vue
 │   ├── utils/                    # platform.ts / format.ts / scene.ts / sku.ts

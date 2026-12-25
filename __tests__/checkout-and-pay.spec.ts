@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MallAddressVO, MallOrderVO } from '@/api/mall'
 import { resetRequestRuntime } from '@/api/request'
 import { APP_ERROR_CODES, AppApiError } from '@/api/types'
-import { createUniPinia } from '@/main'
+import { createUniPinia } from '@/stores/pinia'
 import {
   executeMockSandboxPay,
   executeWechatJsapiPayAndPoll,
