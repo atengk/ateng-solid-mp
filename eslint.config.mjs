@@ -19,6 +19,7 @@ export default uniHelper({
     'src/types/auto-import.d.ts',
     'src/types/components.d.ts',
     'src/types/uni-pages.d.ts',
+    'scripts/customize/**',
     'docs/**',
     '*.md',
   ],

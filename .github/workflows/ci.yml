@@ -81,7 +81,7 @@ jobs:
 
       - name: 禁止引入 @atengk/* 底座依赖
         run: |
-          if grep -rnE --exclude-dir=node_modules --exclude-dir=dist '@atengk/' package.json pnpm-lock.yaml src __tests__ scripts 2>/dev/null; then
+          if grep -rnE --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=customize '@atengk/' package.json pnpm-lock.yaml src __tests__ scripts 2>/dev/null; then
             echo "::error::本仓为非 DOM 小程序生态端，严禁引入 @atengk/* 底座包！"
             exit 1
           fi

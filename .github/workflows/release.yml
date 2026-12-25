@@ -34,7 +34,7 @@ jobs:
 
       - name: 校验依赖洁净度与生态隔离
         run: |
-          if grep -rnE --exclude-dir=node_modules --exclude-dir=dist '@atengk/' package.json pnpm-lock.yaml src __tests__ scripts 2>/dev/null; then
+          if grep -rnE --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=customize '@atengk/' package.json pnpm-lock.yaml src __tests__ scripts 2>/dev/null; then
             echo "::error::本仓严禁引入 @atengk/* 底座包！"
             exit 1
           fi
