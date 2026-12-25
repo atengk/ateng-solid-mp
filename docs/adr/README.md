@@ -4,4 +4,4 @@
 
 | 编号 | 决策主题 | 状态 |
 | :---: | :--- | :---: |
-| — | 暂无已落地记录（待业务收口期沉淀 `0001-custom-tabbar-and-thin-native-transport.md`） | `Planned` |
+| 0001 | [自定义双态底栏、原生极薄传输层与单活会话切店清态](./0001-custom-tabbar-and-thin-native-transport.md) | `Accepted` |
