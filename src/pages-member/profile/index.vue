@@ -346,7 +346,8 @@ async function handleBindSmsPhone(): Promise<void> {
 
         <text
           v-if="tenantStore.smsLoginEnabled"
-          class="text-xs text-[#1D4ED8]"
+          class="text-xs"
+          :style="{ color: BRAND_CONFIG.primary }"
           @click="showBindPhonePanel = !showBindPhonePanel"
         >
           {{ showBindPhonePanel ? '收起' : (authStore.profile?.phoneBound ? '更换手机号' : '短信绑定') }}

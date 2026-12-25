@@ -173,7 +173,8 @@ function handleDeleteAddress(addr: MallAddressVO): void {
         <view class="flex items-center justify-between border-t border-[#F1F5F9] pt-2.5 text-xs">
           <view
             class="flex items-center gap-1"
-            :class="addr.isDefault === 1 ? 'text-[#1D4ED8] font-medium' : 'text-[#64748B]'"
+            :class="addr.isDefault === 1 ? 'font-medium' : 'text-[#64748B]'"
+            :style="addr.isDefault === 1 ? { color: BRAND_CONFIG.primary } : undefined"
             @click="handleSetDefault(addr)"
           >
             <wd-icon

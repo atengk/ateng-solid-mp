@@ -272,7 +272,7 @@ function handleGoCart(): void {
         class="h-96 w-full bg-white"
         circular
         indicator-dots
-        indicator-active-color="#1D4ED8"
+        :indicator-active-color="BRAND_CONFIG.primary"
       >
         <swiper-item
           v-for="imgUrl in galleryImages"

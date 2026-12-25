@@ -1,6 +1,6 @@
 ## 变更说明
 
-<!-- 请简要说明此 PR 解决的问题、涉及的页面/适配器或 API 对齐范围 -->
+<!-- 请简要说明此 PR 解决的问题、涉及的页面/分包或 /app/** API 对齐范围 -->
 
 ## 关联 Issue
 
@@ -19,10 +19,10 @@
 - [ ] `ci`: CI/CD 流水线变动
 - [ ] `chore`: 其他日常维护
 
-## 前端自检清单
+## 小程序自检清单
 
 - [ ] 提交信息与 PR 标题符合 Conventional Commits 规范
-- [ ] 业务主外键 ID 与 `tenantId` 统一声明为 `string`，已对接后端 `/admin/**` 契约
-- [ ] 优先复用 VBen 原生能力（`useVbenForm`、`useVbenVxeGrid`、`@vben/preferences`），未引入 `@atengk/*` 或经典 `ant-design-vue`
-- [ ] 严格遵守实例品牌静态归属（切租户不换标）与表单内存真明文边界
-- [ ] 本地已通过 `pnpm typecheck && pnpm lint && pnpm test && pnpm build`
+- [ ] 业务主外键 ID 与 `tenantId` 统一声明为 `string`，已对接后端 `/app/**` 契约
+- [ ] 优先复用 `@wot-ui/ui` v2 与 UnoCSS 能力，未引入 `@atengk/*`、`APP-PLUS` 条件编译或 `v-html`
+- [ ] 严格遵守实例品牌静态归属（切门店不换标）与双态边界（纯会员态零发出 `/app/mall/**` 请求）
+- [ ] 本地已通过五步质量门禁（`pnpm typecheck && pnpm lint && pnpm test && pnpm build` 含 `check:size` 主包 `< 1.8 MiB` 体积守卫）

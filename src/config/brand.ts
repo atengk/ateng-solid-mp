@@ -5,6 +5,11 @@
  * @since 2026-12-25
  */
 
+/**
+ * 品牌图形主标渲染模式。
+ */
+export type BrandMarkMode = 'default' | 'monogram' | 'custom'
+
 export interface MpBrandConfig {
   /** 应用短品牌名 */
   shortName: string
@@ -12,6 +17,10 @@ export interface MpBrandConfig {
   appTitle: string
   /** 本地持久化键统一命名空间前缀 */
   storagePrefix: string
+  /** 图形主标渲染模式：default（默认三阶几何）/ monogram（首字母徽标）/ custom（自定义图片） */
+  markMode: BrandMarkMode
+  /** 自定义图形 URL（markMode 为 custom 时生效，留空自动降级为 monogram） */
+  customLogoUrl: string
   /** 品牌主色（Cobalt） */
   primary: string
   /** 主色按压反馈态 */
@@ -41,6 +50,8 @@ export const BRAND_CONFIG: Readonly<MpBrandConfig> = {
   shortName: 'Ateng Solid',
   appTitle: 'Ateng Solid 精品商城',
   storagePrefix: 'solid-mp',
+  markMode: 'default',
+  customLogoUrl: '',
   primary: '#1D4ED8',
   primaryHover: '#1E40AF',
   primarySoft: '#EFF6FF',
@@ -69,4 +80,19 @@ export const WOT_THEME_VARS: Readonly<Record<string, string>> = {
  */
 export function brandStorageKey(suffix: string): string {
   return `${BRAND_CONFIG.storagePrefix}-${suffix}`
+}
+
+/**
+ * 从品牌短名提取用于首字母几何徽标的单字符标识。
+ *
+ * @param shortName 品牌短名
+ * @returns 大写字母/数字或首个非空字符，空值兜底 'A'
+ */
+export function resolveBrandMonogram(shortName: string): string {
+  const trimmed = shortName.trim()
+  if (!trimmed) {
+    return 'A'
+  }
+  const first = Array.from(trimmed)[0] ?? 'A'
+  return /^[a-z]$/i.test(first) ? first.toUpperCase() : first
 }

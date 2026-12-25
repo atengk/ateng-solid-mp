@@ -261,7 +261,8 @@ async function handleMockLogin(): Promise<void> {
         >
           <view
             class="flex-1 rounded-md py-2 text-center text-sm font-medium"
-            :class="effectiveTab === 'wechat' ? 'bg-white text-[#1D4ED8]' : 'text-[#475569]'"
+            :class="effectiveTab === 'wechat' ? 'bg-white' : 'text-[#475569]'"
+            :style="effectiveTab === 'wechat' ? { color: BRAND_CONFIG.primary } : undefined"
             @click="activeTab = 'wechat'"
           >
             微信登录
@@ -269,7 +270,8 @@ async function handleMockLogin(): Promise<void> {
           <view
             data-testid="auth-tab-sms"
             class="flex-1 rounded-md py-2 text-center text-sm font-medium"
-            :class="effectiveTab === 'sms' ? 'bg-white text-[#1D4ED8]' : 'text-[#475569]'"
+            :class="effectiveTab === 'sms' ? 'bg-white' : 'text-[#475569]'"
+            :style="effectiveTab === 'sms' ? { color: BRAND_CONFIG.primary } : undefined"
             @click="activeTab = 'sms'"
           >
             短信登录
@@ -357,7 +359,8 @@ async function handleMockLogin(): Promise<void> {
             演示模拟登录（仅非生产）
           </text>
           <text
-            class="text-xs text-[#1D4ED8]"
+            class="text-xs"
+            :style="{ color: BRAND_CONFIG.primary }"
             @click="showMockCustom = !showMockCustom"
           >
             {{ showMockCustom ? '收起参数' : '自定义手机号/昵称' }}
@@ -408,11 +411,11 @@ async function handleMockLogin(): Promise<void> {
       <text @click="agreed = !agreed">
         我已阅读并同意
       </text>
-      <text class="text-[#1D4ED8]" @click="openAgreementPage('terms')">
+      <text :style="{ color: BRAND_CONFIG.primary }" @click="openAgreementPage('terms')">
         《用户协议》
       </text>
       <text>与</text>
-      <text class="text-[#1D4ED8]" @click="openAgreementPage('privacy')">
+      <text :style="{ color: BRAND_CONFIG.primary }" @click="openAgreementPage('privacy')">
         《隐私政策》
       </text>
     </view>

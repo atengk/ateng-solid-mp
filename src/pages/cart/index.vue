@@ -241,7 +241,11 @@ function handleCheckout(): void {
           <text class="text-sm text-[#64748B] font-semibold">
             失效商品（{{ cartStore.invalidCount }}）
           </text>
-          <text class="text-xs text-[#1D4ED8]" @click="handleClearInvalid">
+          <text
+            class="text-xs"
+            :style="{ color: BRAND_CONFIG.primary }"
+            @click="handleClearInvalid"
+          >
             清空失效商品
           </text>
         </view>

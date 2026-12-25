@@ -212,7 +212,7 @@ function handleGoLogin(): void {
             autoplay
             :interval="4000"
             indicator-dots
-            indicator-active-color="#1D4ED8"
+            :indicator-active-color="BRAND_CONFIG.primary"
           >
             <swiper-item
               v-for="banner in banners"
@@ -260,7 +260,11 @@ function handleGoLogin(): void {
           <text class="text-base text-[#0F172A] font-semibold">
             精品推荐
           </text>
-          <text class="text-xs text-[#1D4ED8]" @click="handleOpenSearch">
+          <text
+            class="text-xs"
+            :style="{ color: BRAND_CONFIG.primary }"
+            @click="handleOpenSearch"
+          >
             查看全部
           </text>
         </view>
@@ -313,7 +317,7 @@ function handleGoLogin(): void {
     </view>
     <!-- === EXT:MALL:END === -->
 
-    <view v-else class="flex flex-col gap-4">
+    <view v-if="!tenantStore.mallEnabled" class="flex flex-col gap-4">
       <view class="solid-card flex flex-col items-center gap-3 px-6 py-8 text-center">
         <SolidBrandMark :size="44" :color="BRAND_CONFIG.primary" />
         <text class="text-lg text-[#0F172A] font-semibold">

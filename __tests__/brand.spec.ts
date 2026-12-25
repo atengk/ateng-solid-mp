@@ -6,25 +6,54 @@
  */
 
 import { beforeEach, describe, expect, it } from 'vitest'
-import { BRAND_CONFIG, brandStorageKey, WOT_THEME_VARS } from '@/config/brand'
+import {
+  BRAND_CONFIG,
+  brandStorageKey,
+  resolveBrandMonogram,
+  WOT_THEME_VARS,
+} from '@/config/brand'
 import { fakeUniState } from './setup/uni-mock'
+
+const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i
 
 describe('brand config and uni mock fixture', () => {
   beforeEach(() => {
     fakeUniState.reset()
   })
 
-  it('exposes Cobalt brand tokens and Wot UI theme vars', () => {
-    expect(BRAND_CONFIG.primary).toBe('#1D4ED8')
-    expect(BRAND_CONFIG.price).toBe('#DC2626')
-    expect(WOT_THEME_VARS['--wot-color-theme']).toBe('#1D4ED8')
-    expect(brandStorageKey('tenant-id')).toBe('solid-mp-tenant-id')
+  it('exposes valid brand tokens and maps them to Wot UI theme vars', () => {
+    expect(BRAND_CONFIG.shortName.trim().length).toBeGreaterThan(0)
+    expect(BRAND_CONFIG.appTitle.trim().length).toBeGreaterThan(0)
+    expect(BRAND_CONFIG.storagePrefix.trim().length).toBeGreaterThan(0)
+    expect(BRAND_CONFIG.primary).toMatch(HEX_COLOR_RE)
+    expect(BRAND_CONFIG.primaryHover).toMatch(HEX_COLOR_RE)
+    expect(BRAND_CONFIG.primarySoft).toMatch(HEX_COLOR_RE)
+    expect(BRAND_CONFIG.price).toMatch(HEX_COLOR_RE)
+    expect(BRAND_CONFIG.success).toMatch(HEX_COLOR_RE)
+    expect(BRAND_CONFIG.warning).toMatch(HEX_COLOR_RE)
+    expect(['default', 'monogram', 'custom']).toContain(BRAND_CONFIG.markMode)
+    expect(typeof BRAND_CONFIG.customLogoUrl).toBe('string')
+
+    expect(WOT_THEME_VARS['--wot-color-theme']).toBe(BRAND_CONFIG.primary)
+    expect(WOT_THEME_VARS['--wot-button-primary-bg-color']).toBe(BRAND_CONFIG.primary)
+    expect(WOT_THEME_VARS['--wot-color-success']).toBe(BRAND_CONFIG.success)
+    expect(WOT_THEME_VARS['--wot-color-warning']).toBe(BRAND_CONFIG.warning)
+    expect(WOT_THEME_VARS['--wot-color-danger']).toBe(BRAND_CONFIG.price)
+    expect(brandStorageKey('tenant-id')).toBe(`${BRAND_CONFIG.storagePrefix}-tenant-id`)
+  })
+
+  it('resolves brand monogram glyph safely across locales and blanks', () => {
+    expect(resolveBrandMonogram('Ateng Solid')).toBe('A')
+    expect(resolveBrandMonogram('  cobalt shop')).toBe('C')
+    expect(resolveBrandMonogram('星辰商城')).toBe('星')
+    expect(resolveBrandMonogram('   ')).toBe('A')
   })
 
   it('supports isolated uni storage operations', () => {
-    uni.setStorageSync('solid-mp-test', 'ok')
-    expect(uni.getStorageSync('solid-mp-test')).toBe('ok')
-    uni.removeStorageSync('solid-mp-test')
-    expect(uni.getStorageSync('solid-mp-test')).toBeUndefined()
+    const testKey = brandStorageKey('test')
+    uni.setStorageSync(testKey, 'ok')
+    expect(uni.getStorageSync(testKey)).toBe('ok')
+    uni.removeStorageSync(testKey)
+    expect(uni.getStorageSync(testKey)).toBeUndefined()
   })
 })

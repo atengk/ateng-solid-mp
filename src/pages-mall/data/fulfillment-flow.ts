@@ -24,6 +24,7 @@ import type {
   MallOrderVO,
 } from '@/api/mall'
 import { APP_ERROR_CODES, AppApiError } from '@/api/types'
+import { BRAND_CONFIG } from '@/config/brand'
 
 export const MAX_AFTER_SALE_EVIDENCE_COUNT = 6
 export const MAX_AFTER_SALE_EVIDENCE_BYTES = 5 * 1024 * 1024
@@ -111,14 +112,14 @@ const ORDER_STATUS_META_MAP: Record<MallOrderStatus, StatusVisualMeta> = {
   PENDING_SHIP: {
     label: '待发货',
     description: '商家正在为您备货打包，请耐心等待发货。',
-    color: '#1D4ED8',
-    bgColor: '#EFF6FF',
+    color: BRAND_CONFIG.primary,
+    bgColor: BRAND_CONFIG.primarySoft,
   },
   SHIPPED: {
     label: '待收货',
     description: '商品已发出，收到货确认无误后再点击确认收货。',
-    color: '#1D4ED8',
-    bgColor: '#EFF6FF',
+    color: BRAND_CONFIG.primary,
+    bgColor: BRAND_CONFIG.primarySoft,
   },
   COMPLETED: {
     label: '已完成',
@@ -144,8 +145,8 @@ const AFTER_SALE_STATUS_META_MAP: Record<MallAfterSaleStatus, StatusVisualMeta> 
   APPROVED: {
     label: '待退货 / 待处理',
     description: '商家已审核通过，请留意退货说明并及时回填物流。',
-    color: '#1D4ED8',
-    bgColor: '#EFF6FF',
+    color: BRAND_CONFIG.primary,
+    bgColor: BRAND_CONFIG.primarySoft,
   },
   REJECTED: {
     label: '已驳回',
@@ -156,8 +157,8 @@ const AFTER_SALE_STATUS_META_MAP: Record<MallAfterSaleStatus, StatusVisualMeta> 
   REFUNDING: {
     label: '退款中',
     description: '原路退款已发起，资金预计在渠道规定时间内到账。',
-    color: '#1D4ED8',
-    bgColor: '#EFF6FF',
+    color: BRAND_CONFIG.primary,
+    bgColor: BRAND_CONFIG.primarySoft,
   },
   REFUNDED: {
     label: '已退款',

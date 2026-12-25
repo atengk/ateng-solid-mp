@@ -1,10 +1,10 @@
 # ==============================================================================
-# git-cliff 自动化变更日志配置 (ateng-solid-admin-web-vben)
+# git-cliff 自动化变更日志配置 (ateng-solid-mp)
 # ==============================================================================
 
 [remote.github]
 owner = "atengk"
-repo = "ateng-solid-admin-web-vben"
+repo = "ateng-solid-mp"
 
 [changelog]
 header = ""

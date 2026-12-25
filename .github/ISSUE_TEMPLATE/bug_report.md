@@ -1,6 +1,6 @@
 ---
 name: 'Bug 报告'
-about: 报告前端页面渲染、暗黑主题、权限指令或接口联调异常
+about: 报告微信小程序或 H5 页面渲染、登录鉴权、切店清态或接口联调异常
 title: 'fix: [简要描述该问题]'
 labels: ['bug']
 assignees: ''
@@ -29,5 +29,5 @@ assignees: ''
 ### 环境信息
 
 - **Node.js / pnpm**: Node 22+ / pnpm 11+
-- **浏览器**: [例如 Chrome 130 / Edge]
+- **运行端与视口**: [例如 微信小程序真机 iOS/Android / 微信开发者工具 / H5 390×844]
 - **分支/版本**: [例如 dev / v1.0.0]

@@ -1,5 +1,5 @@
 /**
- * 购物车双门控状态机、有效/失效分组与双态底栏动态收敛离线单测。
+ * 商城购物车双门控状态机、有效/失效分组与商城态四栏底栏离线单测（随 mall 扩展裁剪移除）。
  *
  * @author Ateng
  * @since 2026-12-25
@@ -9,9 +9,9 @@ import { setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { MallCartVO } from '@/api/mall'
 import { resetRequestRuntime } from '@/api/request'
-import { createUniPinia } from '@/stores/pinia'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
+import { createUniPinia } from '@/stores/pinia'
 import { getCartLifecycleHooks, resetSessionHooks } from '@/stores/session-hooks'
 import { useTenantStore } from '@/stores/tenant'
 import { getVisibleTabBarItems } from '@/tabbar/config'
@@ -56,7 +56,7 @@ const sampleCartVo: MallCartVO = {
   allSelected: true,
 }
 
-describe('stores/cart 与双态底栏', () => {
+describe('stores/cart 与商城态四栏底栏', () => {
   beforeEach(() => {
     fakeUniState.reset()
     resetRequestRuntime()
@@ -65,7 +65,7 @@ describe('stores/cart 与双态底栏', () => {
     setActivePinia(createUniPinia())
   })
 
-  it('双态底栏按 mallEnabled 在 4 Tab 与 2 Tab 间动态收敛', () => {
+  it('商城开启态下展示四栏底栏并为购物车页启用角标', () => {
     const mallTabs = getVisibleTabBarItems(true)
     expect(mallTabs.map(item => item.pagePath)).toEqual([
       'pages/home/index',
@@ -74,12 +74,6 @@ describe('stores/cart 与双态底栏', () => {
       'pages/mine/index',
     ])
     expect(mallTabs.find(item => item.pagePath === 'pages/cart/index')?.showCartBadge).toBe(true)
-
-    const pureMemberTabs = getVisibleTabBarItems(false)
-    expect(pureMemberTabs.map(item => item.pagePath)).toEqual([
-      'pages/home/index',
-      'pages/mine/index',
-    ])
   })
 
   it('购物车严格受 mallEnabled && isLoggedIn 双门控，未满足时零请求且角标归零', async () => {
