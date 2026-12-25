@@ -53,8 +53,42 @@ const basePages = {
         navigationBarTitleText: '我的',
       },
     },
+    {
+      path: 'pages/auth/login',
+      type: 'page',
+      style: {
+        navigationBarTitleText: '会员登录',
+      },
+    },
   ],
-  subPackages: [],
+  subPackages: [
+    {
+      root: 'pages-member',
+      pages: [
+        {
+          path: 'profile/index',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '个人资料',
+          },
+        },
+        {
+          path: 'tenant-switch/index',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '切换门店',
+          },
+        },
+        {
+          path: 'about/index',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '关于与协议',
+          },
+        },
+      ],
+    },
+  ],
 }
 
 fs.mkdirSync(srcDir, { recursive: true })

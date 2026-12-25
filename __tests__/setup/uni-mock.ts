@@ -44,6 +44,7 @@ export interface FakeUniRuntimeState {
   miniProgramAppId: string
   wechatLoginCode: string
   modalConfirmResult: boolean
+  currentPages: Array<{ route: string, options?: Record<string, unknown> }>
   requestHandler: (call: MockRequestCall) => MockResponseSpec | Promise<MockResponseSpec>
   uploadHandler: (call: MockUploadCall) => MockResponseSpec | Promise<MockResponseSpec>
   reset: () => void
@@ -66,6 +67,7 @@ export const fakeUniState: FakeUniRuntimeState = {
   miniProgramAppId: '',
   wechatLoginCode: 'mock-js-code',
   modalConfirmResult: true,
+  currentPages: [],
   requestHandler: () => createDefaultResponse(),
   uploadHandler: () => createDefaultResponse(),
   reset() {
@@ -78,6 +80,7 @@ export const fakeUniState: FakeUniRuntimeState = {
     this.miniProgramAppId = ''
     this.wechatLoginCode = 'mock-js-code'
     this.modalConfirmResult = true
+    this.currentPages.length = 0
     this.requestHandler = () => createDefaultResponse()
     this.uploadHandler = () => createDefaultResponse()
   },
@@ -207,10 +210,24 @@ const mockUni = {
     const confirm = fakeUniState.modalConfirmResult
     options.success?.({ confirm, cancel: !confirm })
   },
+  chooseImage(options: {
+    success?: (res: { tempFilePaths: string[], tempFiles: Array<{ size: number }> }) => void
+  }) {
+    options.success?.({
+      tempFilePaths: ['tmp/mock-avatar.png'],
+      tempFiles: [{ size: 1024 }],
+    })
+  },
 }
 
 Object.defineProperty(globalThis, 'uni', {
   value: mockUni,
+  writable: true,
+  configurable: true,
+})
+
+Object.defineProperty(globalThis, 'getCurrentPages', {
+  value: () => fakeUniState.currentPages,
   writable: true,
   configurable: true,
 })
