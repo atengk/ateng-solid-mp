@@ -46,6 +46,22 @@ const basePages = {
         navigationBarTitleText: '首页',
       },
     },
+    // === EXT:MALL:START ===
+    {
+      path: 'pages/category/index',
+      type: 'page',
+      style: {
+        navigationBarTitleText: '分类',
+      },
+    },
+    {
+      path: 'pages/cart/index',
+      type: 'page',
+      style: {
+        navigationBarTitleText: '购物车',
+      },
+    },
+    // === EXT:MALL:END ===
     {
       path: 'pages/mine/index',
       type: 'page',
@@ -88,6 +104,28 @@ const basePages = {
         },
       ],
     },
+    // === EXT:MALL:START ===
+    {
+      root: 'pages-mall',
+      pages: [
+        {
+          path: 'product/list',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '商品列表',
+            enablePullDownRefresh: true,
+          },
+        },
+        {
+          path: 'product/detail',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '商品详情',
+          },
+        },
+      ],
+    },
+    // === EXT:MALL:END ===
   ],
 }
 

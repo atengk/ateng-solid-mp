@@ -33,7 +33,14 @@ export default defineUniPages({
         text: '首页',
       },
       // === EXT:MALL:START ===
-      // 分类与购物车 Tab 将在商城切片落地后按页面路径登记
+      {
+        pagePath: 'pages/category/index',
+        text: '分类',
+      },
+      {
+        pagePath: 'pages/cart/index',
+        text: '购物车',
+      },
       // === EXT:MALL:END ===
       {
         pagePath: 'pages/mine/index',

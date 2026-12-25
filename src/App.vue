@@ -8,6 +8,9 @@
 
 import { onLaunch, onShow } from '@dcloudio/uni-app'
 import { useAuthStore } from '@/stores/auth'
+// === EXT:MALL:START ===
+import { useCartStore } from '@/stores/cart'
+// === EXT:MALL:END ===
 import { useTenantStore } from '@/stores/tenant'
 import { parseEntrySceneAndQuery } from '@/utils/scene'
 
@@ -17,6 +20,9 @@ onLaunch(async (options) => {
   // 先激活认证 Store 以确保请求头钩子与会话桥接在首请求前就绪
   const authStore = useAuthStore()
   const tenantStore = useTenantStore()
+  // === EXT:MALL:START ===
+  const cartStore = useCartStore()
+  // === EXT:MALL:END ===
 
   const ok = await tenantStore.bootstrap({
     launchOptions: {
@@ -27,7 +33,13 @@ onLaunch(async (options) => {
   hasBootstrapped = true
 
   if (ok && authStore.isLoggedIn) {
-    await authStore.fetchProfile()
+    const tasks: Promise<unknown>[] = [authStore.fetchProfile()]
+    // === EXT:MALL:START ===
+    if (tenantStore.mallEnabled) {
+      tasks.push(cartStore.fetchCart())
+    }
+    // === EXT:MALL:END ===
+    await Promise.allSettled(tasks)
   }
 })
 
