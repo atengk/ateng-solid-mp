@@ -69,17 +69,24 @@ function handleOpenAddressList(): void {
   }
   uni.navigateTo({ url: '/pages-mall/address/list' })
 }
-// === EXT:MALL:END ===
 
-function handleMallPlaceholderClick(label: string): void {
-  if (!authStore.ensureLogin({ path: '/pages/mine/index', isTabBar: true })) {
+function handleOpenOrderList(status?: string): void {
+  const path = status
+    ? `/pages-mall/order/list?status=${encodeURIComponent(status)}`
+    : '/pages-mall/order/list'
+  if (!authStore.ensureLogin({ path, isTabBar: false })) {
     return
   }
-  uni.showToast({
-    title: `${label}功能将在后续商城切片开放`,
-    icon: 'none',
-  })
+  uni.navigateTo({ url: path })
 }
+
+function handleOpenAfterSaleList(): void {
+  if (!authStore.ensureLogin({ path: '/pages-mall/after-sale/list', isTabBar: false })) {
+    return
+  }
+  uni.navigateTo({ url: '/pages-mall/after-sale/list' })
+}
+// === EXT:MALL:END ===
 
 function handleLogout(): void {
   uni.showModal({
@@ -136,21 +143,21 @@ function handleLogout(): void {
         <text class="text-sm text-[#0F172A] font-semibold">
           我的订单
         </text>
-        <text class="text-xs text-[#64748B]" @click="handleMallPlaceholderClick('全部订单')">
+        <text class="text-xs text-[#64748B]" @click="handleOpenOrderList()">
           全部订单
         </text>
       </view>
       <view class="grid grid-cols-4 gap-2 pt-1 text-center">
         <view
           v-for="item in [
-            { label: '待付款', icon: 'clock-circle' },
-            { label: '待发货', icon: 'storage' },
-            { label: '待收货', icon: 'location' },
-            { label: '售后', icon: 'headset' },
+            { label: '待付款', icon: 'clock-circle', status: 'PENDING_PAY', isAfterSale: false },
+            { label: '待发货', icon: 'storage', status: 'PENDING_SHIP', isAfterSale: false },
+            { label: '待收货', icon: 'location', status: 'SHIPPED', isAfterSale: false },
+            { label: '售后', icon: 'headset', status: '', isAfterSale: true },
           ]"
           :key="item.label"
           class="flex flex-col items-center gap-1.5 py-2"
-          @click="handleMallPlaceholderClick(item.label)"
+          @click="item.isAfterSale ? handleOpenAfterSaleList() : handleOpenOrderList(item.status)"
         >
           <wd-icon :name="item.icon" size="20px" :color="BRAND_CONFIG.primary" />
           <text class="text-xs text-[#475569]">
@@ -175,7 +182,7 @@ function handleLogout(): void {
           v-if="tenantStore.mallEnabled"
           title="售后记录"
           is-link
-          @click="handleMallPlaceholderClick('售后记录')"
+          @click="handleOpenAfterSaleList"
         />
         <!-- === EXT:MALL:END === -->
         <wd-cell

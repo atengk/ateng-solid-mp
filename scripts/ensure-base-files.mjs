@@ -151,6 +151,43 @@ const basePages = {
             navigationBarTitleText: '收银台',
           },
         },
+        {
+          path: 'order/list',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '我的订单',
+            enablePullDownRefresh: true,
+          },
+        },
+        {
+          path: 'order/detail',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '订单详情',
+          },
+        },
+        {
+          path: 'after-sale/list',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '售后服务',
+            enablePullDownRefresh: true,
+          },
+        },
+        {
+          path: 'after-sale/apply',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '申请售后',
+          },
+        },
+        {
+          path: 'after-sale/detail',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '售后详情',
+          },
+        },
       ],
     },
     // === EXT:MALL:END ===

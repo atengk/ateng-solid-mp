@@ -1,12 +1,12 @@
 /**
- * C 端商城公开浏览（5 端点）与购物车（4 端点）强类型手写契约（可随 ext-mall 整体删除）。
+ * C 端商城全量 28 项强类型手写契约（公开浏览 5 + 购物车 4 + 收货地址 5 + 订单支付 8 + 售后凭证 6，可随 ext-mall 整体删除）。
  * 所有雪花主外键 ID 一律声明为 string，金额按 string | number 接收并经定点格式化工具处理。
  *
  * @author Ateng
  * @since 2026-12-25
  */
 
-import { request } from './request'
+import { request, uploadFile } from './request'
 import type { PageQuery, PageResult } from './types'
 
 export type MallBannerLinkType = 'PRODUCT' | 'CATEGORY' | 'NONE'
@@ -379,7 +379,9 @@ export async function deleteMallCartItems(payload: MallCartDeleteRequest): Promi
 
 export type MallOrderSource = 'CART' | 'DIRECT_BUY'
 export type MallOrderStatus = 'PENDING_PAY' | 'PENDING_SHIP' | 'SHIPPED' | 'COMPLETED' | 'CLOSED'
-export type MallOrderAfterSaleStatus = 'NONE' | 'PROCESSING' | 'REFUNDED' | 'CLOSED'
+export type MallOrderAfterSaleStatus = 'NONE' | 'IN_PROGRESS' | 'REFUNDED'
+export type MallAfterSaleType = 'REFUND_ONLY' | 'RETURN_REFUND'
+export type MallAfterSaleStatus = 'APPLIED' | 'APPROVED' | 'REJECTED' | 'REFUNDING' | 'REFUNDED' | 'CANCELED'
 export type PayChannelType = 'WECHAT_PAY' | 'MOCK' | 'ALIPAY'
 export type PayTradeScene = 'JSAPI' | 'H5' | 'NATIVE' | 'APP' | 'PC_PAGE'
 
@@ -429,10 +431,62 @@ export interface MallOrderItemVO {
 export interface MallOrderAfterSaleSummaryVO {
   id: string
   afterSaleNo: string
-  afterSaleType: string
-  status: string
+  afterSaleType: MallAfterSaleType
+  status: MallAfterSaleStatus
   refundAmount: DecimalString
   createTime: string
+}
+
+export interface MallOrderPageQuery extends PageQuery {
+  status?: MallOrderStatus | ''
+}
+
+export interface MallMediaUploadVO {
+  objectKey: string
+  url: string
+}
+
+export interface MallAfterSaleApplyRequest {
+  orderNo: string
+  afterSaleType: MallAfterSaleType
+  reason: string
+  description?: string
+  evidenceKeys?: string[]
+}
+
+export interface MallAfterSalePageQuery extends PageQuery {
+  status?: MallAfterSaleStatus | ''
+  afterSaleType?: MallAfterSaleType | ''
+}
+
+export interface MallAfterSaleReturnLogisticsRequest {
+  returnCompany: string
+  returnNo: string
+}
+
+export interface MallAfterSaleVO {
+  id: string
+  afterSaleNo: string
+  orderId: string
+  orderNo: string
+  afterSaleType: MallAfterSaleType
+  status: MallAfterSaleStatus
+  refundAmount: DecimalString
+  reason: string
+  description?: string | null
+  evidenceKeys: string[]
+  evidenceUrls: string[]
+  returnInstructions?: string | null
+  returnCompany?: string | null
+  returnNo?: string | null
+  auditRemark?: string | null
+  auditTime?: string | null
+  payRefundNo?: string | null
+  refundFailReason?: string | null
+  refundTime?: string | null
+  createTime: string
+  updateTime?: string | null
+  items: MallOrderItemVO[]
 }
 
 export interface MallOrderPreviewRequest {
@@ -560,12 +614,27 @@ function normalizeOrder(order: MallOrderVO): MallOrderVO {
     ...order,
     id: toStringId(order.id),
     orderNo: order.orderNo ?? '',
+    afterSaleStatus: order.afterSaleStatus ?? 'NONE',
     payAvailable: Boolean(order.payAvailable),
     mockPayEnabled: Boolean(order.mockPayEnabled),
     items: Array.isArray(order.items) ? order.items.map(normalizeOrderItem) : [],
     latestAfterSale: order.latestAfterSale
       ? { ...order.latestAfterSale, id: toStringId(order.latestAfterSale.id) }
       : null,
+  }
+}
+
+function normalizeAfterSale(vo: MallAfterSaleVO): MallAfterSaleVO {
+  return {
+    ...vo,
+    id: toStringId(vo?.id),
+    afterSaleNo: vo?.afterSaleNo ?? '',
+    orderId: toStringId(vo?.orderId),
+    orderNo: vo?.orderNo ?? '',
+    reason: vo?.reason ?? '',
+    evidenceKeys: Array.isArray(vo?.evidenceKeys) ? vo.evidenceKeys.filter(Boolean).map(String) : [],
+    evidenceUrls: Array.isArray(vo?.evidenceUrls) ? vo.evidenceUrls.filter(Boolean).map(String) : [],
+    items: Array.isArray(vo?.items) ? vo.items.map(normalizeOrderItem) : [],
   }
 }
 
@@ -662,12 +731,59 @@ export async function createMallOrder(payload: MallOrderCreateRequest): Promise<
 }
 
 /**
+ * 分页查询本人订单列表（GET /app/mall/orders/page）。
+ */
+export async function pageMallOrders(
+  query: MallOrderPageQuery = {},
+): Promise<PageResult<MallOrderVO>> {
+  const qs = buildQueryString({
+    current: query.current ?? 1,
+    size: query.size ?? 10,
+    status: query.status || undefined,
+  })
+  const data = await request<PageResult<MallOrderVO>>({
+    url: `/app/mall/orders/page${qs}`,
+    method: 'GET',
+  })
+  const records = Array.isArray(data?.records) ? data.records.map(normalizeOrder) : []
+  return {
+    records,
+    total: Number(data?.total ?? 0),
+    size: Number(data?.size ?? query.size ?? 10),
+    current: Number(data?.current ?? query.current ?? 1),
+    pages: Number(data?.pages ?? 0),
+  }
+}
+
+/**
  * 查询本人订单详情（GET /app/mall/orders/{orderNo}）。
  */
 export async function getMallOrderDetail(orderNo: string): Promise<MallOrderVO> {
   const data = await request<MallOrderVO>({
     url: `/app/mall/orders/${encodeURIComponent(orderNo.trim())}`,
     method: 'GET',
+  })
+  return normalizeOrder(data)
+}
+
+/**
+ * 买家取消未支付订单（POST /app/mall/orders/{orderNo}/cancel）。
+ */
+export async function cancelMallOrder(orderNo: string): Promise<MallOrderVO> {
+  const data = await request<MallOrderVO>({
+    url: `/app/mall/orders/${encodeURIComponent(orderNo.trim())}/cancel`,
+    method: 'POST',
+  })
+  return normalizeOrder(data)
+}
+
+/**
+ * 买家确认收货（POST /app/mall/orders/{orderNo}/confirm-receive）。
+ */
+export async function confirmMallOrderReceive(orderNo: string): Promise<MallOrderVO> {
+  const data = await request<MallOrderVO>({
+    url: `/app/mall/orders/${encodeURIComponent(orderNo.trim())}/confirm-receive`,
+    method: 'POST',
   })
   return normalizeOrder(data)
 }
@@ -698,4 +814,96 @@ export function confirmMallOrderMockPay(
     method: 'POST',
     data: payload,
   })
+}
+
+/**
+ * 上传私有售后凭证图片（POST /app/mall/after-sales/evidence/upload；不超过 5MB）。
+ */
+export async function uploadMallAfterSaleEvidence(filePath: string): Promise<MallMediaUploadVO> {
+  const data = await uploadFile<MallMediaUploadVO>({
+    url: '/app/mall/after-sales/evidence/upload',
+    filePath,
+    name: 'file',
+  })
+  return {
+    objectKey: String(data?.objectKey ?? '').trim(),
+    url: String(data?.url ?? '').trim(),
+  }
+}
+
+/**
+ * 提交整单售后申请（POST /app/mall/after-sales；仅提交相对 evidenceKeys）。
+ */
+export async function applyMallAfterSale(
+  payload: MallAfterSaleApplyRequest,
+): Promise<MallAfterSaleVO> {
+  const data = await request<MallAfterSaleVO>({
+    url: '/app/mall/after-sales',
+    method: 'POST',
+    data: payload,
+  })
+  return normalizeAfterSale(data)
+}
+
+/**
+ * 分页查询本人售后单列表（GET /app/mall/after-sales/page）。
+ */
+export async function pageMallAfterSales(
+  query: MallAfterSalePageQuery = {},
+): Promise<PageResult<MallAfterSaleVO>> {
+  const qs = buildQueryString({
+    current: query.current ?? 1,
+    size: query.size ?? 10,
+    status: query.status || undefined,
+    afterSaleType: query.afterSaleType || undefined,
+  })
+  const data = await request<PageResult<MallAfterSaleVO>>({
+    url: `/app/mall/after-sales/page${qs}`,
+    method: 'GET',
+  })
+  const records = Array.isArray(data?.records) ? data.records.map(normalizeAfterSale) : []
+  return {
+    records,
+    total: Number(data?.total ?? 0),
+    size: Number(data?.size ?? query.size ?? 10),
+    current: Number(data?.current ?? query.current ?? 1),
+    pages: Number(data?.pages ?? 0),
+  }
+}
+
+/**
+ * 查询本人售后单详情（GET /app/mall/after-sales/{afterSaleNo}；含 2 小时预签名凭证）。
+ */
+export async function getMallAfterSaleDetail(afterSaleNo: string): Promise<MallAfterSaleVO> {
+  const data = await request<MallAfterSaleVO>({
+    url: `/app/mall/after-sales/${encodeURIComponent(afterSaleNo.trim())}`,
+    method: 'GET',
+  })
+  return normalizeAfterSale(data)
+}
+
+/**
+ * 回填或更新退货物流信息（POST /app/mall/after-sales/{afterSaleNo}/return-logistics）。
+ */
+export async function submitMallAfterSaleReturnLogistics(
+  afterSaleNo: string,
+  payload: MallAfterSaleReturnLogisticsRequest,
+): Promise<MallAfterSaleVO> {
+  const data = await request<MallAfterSaleVO>({
+    url: `/app/mall/after-sales/${encodeURIComponent(afterSaleNo.trim())}/return-logistics`,
+    method: 'POST',
+    data: payload,
+  })
+  return normalizeAfterSale(data)
+}
+
+/**
+ * 退款发起前主动撤销售后申请（POST /app/mall/after-sales/{afterSaleNo}/cancel）。
+ */
+export async function cancelMallAfterSale(afterSaleNo: string): Promise<MallAfterSaleVO> {
+  const data = await request<MallAfterSaleVO>({
+    url: `/app/mall/after-sales/${encodeURIComponent(afterSaleNo.trim())}/cancel`,
+    method: 'POST',
+  })
+  return normalizeAfterSale(data)
 }

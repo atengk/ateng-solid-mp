@@ -41,6 +41,8 @@ export interface FakeUniRuntimeState {
   navigationCalls: MockNavigationCall[]
   toasts: string[]
   modals: Array<{ title?: string, content?: string }>
+  clipboardData: string[]
+  previewImageCalls: Array<{ urls: string[], current?: string }>
   miniProgramAppId: string
   wechatLoginCode: string
   modalConfirmResult: boolean
@@ -64,6 +66,8 @@ export const fakeUniState: FakeUniRuntimeState = {
   navigationCalls: [],
   toasts: [],
   modals: [],
+  clipboardData: [],
+  previewImageCalls: [],
   miniProgramAppId: '',
   wechatLoginCode: 'mock-js-code',
   modalConfirmResult: true,
@@ -77,6 +81,8 @@ export const fakeUniState: FakeUniRuntimeState = {
     this.navigationCalls.length = 0
     this.toasts.length = 0
     this.modals.length = 0
+    this.clipboardData.length = 0
+    this.previewImageCalls.length = 0
     this.miniProgramAppId = ''
     this.wechatLoginCode = 'mock-js-code'
     this.modalConfirmResult = true
@@ -218,6 +224,16 @@ const mockUni = {
       tempFiles: [{ size: 1024 }],
     })
   },
+  setClipboardData(options: { data: string, success?: () => void }) {
+    fakeUniState.clipboardData.push(options.data)
+    options.success?.()
+  },
+  previewImage(options: { urls: string[], current?: string, success?: () => void }) {
+    fakeUniState.previewImageCalls.push({ urls: options.urls, current: options.current })
+    options.success?.()
+  },
+  stopPullDownRefresh() {},
+  setNavigationBarTitle(_options: { title: string }) {},
 }
 
 Object.defineProperty(globalThis, 'uni', {

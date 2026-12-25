@@ -208,7 +208,7 @@ function handleViewOrder(): void {
   uni.redirectTo({
     url: `/pages-mall/order/detail?orderNo=${encodeURIComponent(order.value.orderNo)}`,
     fail: () => {
-      uni.showToast({ title: '订单详情将在后续履约切片开放', icon: 'none' })
+      uni.showToast({ title: '订单详情打开失败，请稍后重试', icon: 'none' })
     },
   })
 }
@@ -263,9 +263,14 @@ function handleGoHome(): void {
         <text class="text-sm text-[#475569]">
           {{ order.closeReason || '订单已超时或已取消，如需购买请重新下单。' }}
         </text>
-        <wd-button type="primary" variant="plain" round block @click="handleGoHome">
-          返回首页
-        </wd-button>
+        <view class="mt-2 w-full flex flex-col gap-3">
+          <wd-button type="primary" round block @click="handleViewOrder">
+            查看订单详情
+          </wd-button>
+          <wd-button type="primary" variant="plain" round block @click="handleGoHome">
+            返回首页
+          </wd-button>
+        </view>
       </view>
 
       <view v-else class="flex flex-col gap-4">
