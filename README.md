@@ -4,7 +4,7 @@
 
 - **快速索引**：[AI 索引 llms.txt](./llms.txt) · [工程规范 AGENTS.md](./AGENTS.md) · [领域词汇表 CONTEXT.md](./CONTEXT.md) · [子仓 ADR-0001](./docs/adr/0001-custom-tabbar-and-thin-native-transport.md) · [Specs 索引](./docs/specs/README.md)
 - **开源许可**：[LICENSE](./LICENSE)（Apache-2.0） · [NOTICE](./NOTICE)（保留 `skiyee/unibest` 与 `@wot-ui/ui` 上游 MIT 声明）
-- **当前验证水位**：全站 19 页、40 项 `/app/**` 强类型手写契约与五步质量门禁（`typecheck` / `lint` / 9 组离线 Vitest 单测 `33/33` / `build:h5` / `build:mp-weixin` / `check:size`，主包 `< 1.8 MiB`）均已全部通过；单体/Cloud 网关双态 H5 手工联调与微信开发者工具实机验证待联调窗口或下游 `Spec 11D` 闭环。
+- **当前验证水位**：全站 19 页、40 项 `/app/**` 强类型手写契约与五步质量门禁（`typecheck` / `lint` / **10 组离线 Vitest 单测** / `build:h5` / `build:mp-weixin` / `check:size`，主包 `< 1.8 MiB`）均已完成工程收口；`Spec 11D` 单体 / Cloud 双态 H5 手机视口（`390×844`）全端协同自动化 E2E 套件（`--suite ext-member` / `ext-mall` / `mp`）与脚手架脱壳 `v1.3`（`single-mp` 与单裁 `mall`）均已落地收口（全量实跑验收按需触发）；微信开发者工具真机扫码与真实微信 `JSAPI` 支付请按根仓 `atengk/ateng-solid` 的 `docs/specs/phase3-spec11d-e2e-and-customize.md` 第 6 章人工签收清单执行。
 
 ---
 
@@ -14,9 +14,9 @@
 
 | 所属包 | 页面路径 | 鉴权 | `EXT:MALL` 裁剪 | 核心职责与关联 API | 锚定单测文件 |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| 主包 | `pages/home/index` | 游客 | 围栏降级 | 门店切换胶囊、轮播/分类/推荐（`mallEnabled=false` 纯会员门户，零请求商城 API）；`getMallHome` | `tenant.spec.ts` / `cart-and-tabbar.spec.ts` |
-| 主包 | `pages/category/index` | 游客 | 整体可删 | 两级联动商品分类树浏览；`getMallCategoryTree` | `cart-and-tabbar.spec.ts` |
-| 主包 | `pages/cart/index` | 登录引导 | 整体可删 | 有效/失效商品分组、勾选汇总与去结算；`getMallCart` / `updateMallCartItems` / `deleteMallCartItems` | `cart-and-tabbar.spec.ts` |
+| 主包 | `pages/home/index` | 游客 | 围栏降级 | 门店切换胶囊、轮播/分类/推荐（`mallEnabled=false` 纯会员门户，零请求商城 API）；`getMallHome` | `tenant.spec.ts` / `tabbar.spec.ts` |
+| 主包 | `pages/category/index` | 游客 | 整体可删 | 两级联动商品分类树浏览；`getMallCategoryTree` | `tabbar.spec.ts` |
+| 主包 | `pages/cart/index` | 登录引导 | 整体可删 | 有效/失效商品分组、勾选汇总与去结算；`getMallCart` / `updateMallCartItems` / `deleteMallCartItems` | `cart.spec.ts` |
 | 主包 | `pages/mine/index` | 游客 | 局部围栏 | 会员卡片、商城态订单与售后入口、功能导航与退出；`fetchProfile` / `logout` | `auth.spec.ts` |
 | 主包 | `pages/auth/login` | 公开 | 保留 | 四态登录（协议勾选 + 微信一键/静默 + 短信 + 非生产 H5 Mock）与回跳；`loginByWechatMp` / `sendSmsCode` / `loginBySms` / `loginByMock` | `auth.spec.ts` |
 | `pages-member` | `pages-member/profile/index` | 登录 | 保留 | 头像直传（`<= 2MB`）、昵称性别保存、微信/短信绑号（`127003` 提示）；`uploadMemberAvatar` / `updateMemberProfile` / `bindWechatPhone` / `bindSmsPhone` | `auth.spec.ts` |
@@ -34,16 +34,16 @@
 | `pages-mall` | `pages-mall/after-sale/apply` | 登录 | 整体可删 | 按订单主态自动锁定仅退款或退货退款，最多 6 张 `<= 5MB` 私有凭证仅提交 `evidenceKeys`；`uploadMallAfterSaleEvidence` / `applyMallAfterSale` | `fulfillment-and-after-sale.spec.ts` |
 | `pages-mall` | `pages-mall/after-sale/detail` | 登录 | 整体可删 | 2h 预签名大图预览、审核意见、退货说明、失败原因、退货物流回填更新与撤销；`getMallAfterSaleDetail` / `submitMallAfterSaleReturnLogistics` / `cancelMallAfterSale` | `fulfillment-and-after-sale.spec.ts` |
 
-### 0.2 核心模块、Store 与离线测试矩阵（9 组）
+### 0.2 核心模块、Store 与离线测试矩阵（10 组）
 
 | 层次 | 模块文件 | 核心职责 | 对应离线测试 (`__tests__/`) |
 | :--- | :--- | :--- | :--- |
-| 品牌令牌 | `src/config/brand.ts` | 唯一品牌名、Cobalt/朱红视觉令牌、`WOT_THEME_VARS` 与存储键前缀 | `brand.spec.ts` |
+| 品牌令牌 | `src/config/brand.ts` · `src/components/SolidBrandMark.vue` | 唯一品牌名、7 处收口的 Cobalt/朱红视觉令牌（`var(--solid-mp-primary)`）、`WOT_THEME_VARS`、存储键前缀、`BrandMarkMode`（`default` / `monogram` / `custom`）三态无图降级与 `resolveBrandMonogram` | `brand.spec.ts`（基于 `BRAND_CONFIG` 动态断言） |
 | 平台薄层 | `src/utils/platform.ts` | 全仓唯一 `#ifdef MP-WEIXIN` / `#ifdef H5` 条件编译边界 | `request.spec.ts` / `checkout-and-pay.spec.ts` |
 | 传输层 | `src/api/request.ts` · `src/api/types.ts` | 原生 `uni.request`/`uploadFile`、`Result<T>` 解包、双端 URL 解析与错码单飞兜底 | `request.spec.ts` |
 | 场景与格式 | `src/utils/scene.ts` · `src/utils/format.ts` · `src/utils/sku.ts` | `scene` 短键（`t`/`p`/`c`）解码、ES6 定点字符串金额格式化、倒计时、SKU 矩阵 | `tenant.spec.ts` / `money-and-time.spec.ts` / `sku-selector.spec.ts` |
-| 核心 Store | `src/stores/{pinia,tenant,auth,cart,session-hooks}.ts` | 纯净 `createUniPinia` 工厂、启动引导与切店清态、单活会话与防嵌套回跳、受双门控的购物车同步与解耦钩子 | `tenant.spec.ts` / `auth.spec.ts` / `cart-and-tabbar.spec.ts` |
-| 全局壳与底栏 | `src/App.ku.vue` · `src/tabbar/{config.ts,SolidTabbar.vue}` · `src/components/BootFallbackView.vue` | 全局浮层、异常兜底与 4/2 Tab 动态自定义底栏 | `cart-and-tabbar.spec.ts` |
+| 核心 Store | `src/stores/{pinia,tenant,auth,cart,session-hooks}.ts` | 纯净 `createUniPinia` 工厂、启动引导与切店清态、单活会话与防嵌套回跳、受双门控的购物车同步与解耦钩子 | `tenant.spec.ts` / `auth.spec.ts` / `cart.spec.ts` |
+| 全局壳与底栏 | `src/App.ku.vue` · `src/tabbar/{config.ts,SolidTabbar.vue}` · `src/components/BootFallbackView.vue` | 全局浮层、异常兜底与 4/2 Tab 动态自定义底栏（行业中立，单裁商城后完整保留） | `tabbar.spec.ts` |
 | 分包交易编排 | `src/pages-mall/data/{pca-regions,checkout-session,checkout-flow,fulfillment-flow}.ts` | 三级区划、选址回传、防跳价/防重下单、收银轮询、履约权限与凭证校验（仅随 `pages-mall` 分包加载） | `checkout-and-pay.spec.ts` / `fulfillment-and-after-sale.spec.ts` |
 
 ### 0.3 全量 40 项 `/app/**` 强类型手写契约速查
@@ -72,11 +72,11 @@ ateng-solid-mp/
 │   ├── adr/                      # 0001 自定义双态底栏、原生极薄传输层与单活会话切店清态
 │   ├── agents/                   # 4 份根仓单向同步规约 + issue-tracker / domain / triage-labels
 │   └── specs/                    # 子仓文档真源索引
-├── scripts/                      # commit.sh / release.sh / ensure-base-files.mjs / check-mp-size.mjs
+├── scripts/                      # commit.sh / release.sh / ensure-base-files.mjs / check-mp-size.mjs / customize.sh + customize/（根仓单向同步的单仓白标定制工具）
 ├── src/
 │   ├── api/                      # types.ts / request.ts / member.ts (12) / mall.ts (28)
-│   ├── components/               # BootFallbackView / EmptyState / SolidBrandMark
-│   ├── config/                   # brand.ts（唯一品牌与 Cobalt 色彩令牌源）
+│   ├── components/               # BootFallbackView / EmptyState / SolidBrandMark（支持 default/monogram/custom 三态无图降级）
+│   ├── config/                   # brand.ts（唯一品牌、Cobalt 色彩令牌与 resolveBrandMonogram）
 │   ├── pages/                    # 【主包 5 页】home / category / cart / mine / auth/login
 │   ├── pages-member/             # 【分包 3 页】profile / tenant-switch / about
 │   ├── pages-mall/               # 【分包 11 页】data/* + product / address / order / after-sale
@@ -87,7 +87,7 @@ ateng-solid-mp/
 │   ├── App.ku.vue                # @uni-ku/root 全局根包装壳
 │   ├── App.vue                   # 全局启动引导与 scene 解析
 │   └── main.ts                   # Vue 3 + Pinia 持久化入口
-└── __tests__/                    # 9 组离线 Vitest 单测 + setup/uni-mock.ts
+└── __tests__/                    # 10 组离线 Vitest 单测（已拆分 tabbar.spec.ts / cart.spec.ts，brand.spec.ts 动态断言）+ setup/uni-mock.ts
 ```
 
 ### 1.2 本地启动与五步质量门禁
@@ -192,8 +192,13 @@ VITE_APP_TITLE=Ateng Solid 精品商城
 
 ## 5. `EXT:MALL` 裁剪围栏、E2E 锚点与生态红线
 
-- **段级围栏（`// === EXT:MALL:START ===` ~ `// === EXT:MALL:END ===`）**：`vite.config.ts`、`pages.config.ts`、`scripts/ensure-base-files.mjs`、`src/tabbar/config.ts`、`src/pages/home/index.vue`、`src/pages/mine/index.vue`。
-- **整文件/整目录可删范围**：`src/api/mall.ts`、`src/stores/cart.ts`、`src/utils/sku.ts`、`src/pages/category/`、`src/pages/cart/`、`src/pages-mall/`。
+- **段级围栏（共 7 处，`// === EXT:MALL:START ===` ~ `// === EXT:MALL:END ===`）**：`vite.config.ts`、`pages.config.ts`、`scripts/ensure-base-files.mjs`、`src/tabbar/config.ts`、`src/App.vue`、`src/pages/home/index.vue`、`src/pages/mine/index.vue`（后两者同时含 HTML 模板围栏；`home/index.vue` 纯会员门户分支为独立 `v-if="!tenantStore.mallEnabled"`，避免裁剪后出现孤立 `v-else`）。
+- **整目录 / 整文件与缓存清理范围**：
+  - 3 个目录：`src/pages/category/`、`src/pages/cart/`、`src/pages-mall/`；
+  - 7 个文件：`src/api/mall.ts`、`src/stores/cart.ts`、`src/utils/sku.ts`、`__tests__/cart.spec.ts`、`__tests__/sku-selector.spec.ts`、`__tests__/checkout-and-pay.spec.ts`、`__tests__/fulfillment-and-after-sale.spec.ts`；
+  - 3 份自动生成缓存（防残留旧页面路由）：`src/pages.json`、`src/manifest.json`、`src/types/uni-pages.d.ts`。
+- **单仓独立定制与单裁商城**：可直接执行 `bash scripts/customize.sh --mp mp --extensions member --slug <your-slug> --brand "<Brand>" --title "<Title>"`（仅保留纯净 C 端会员壳与 `tabbar.spec.ts` 等 6 组基础单测；如需传入微信 AppID，请使用 `--mp-appid`，工具仅写入本机忽略的 `.env.local`）。
+- **ESLint 与工作流隔离**：`eslint.config.mjs` 已忽略 `'scripts/customize/**'`，CI/Release 静态 `@atengk/` 扫描已排除 `--exclude-dir=customize`，不影响业务代码防线。
 - **关键 E2E 语义定位锚点（`data-testid`）**：
   - 认证与门店：`auth-tab-sms`、`auth-mock-card`、`auth-mock-submit`、`auth-agreement-checkbox`、`home-store-switch`、`tenant-switch-item-{tenantId}`；
   - 浏览与购物车：`home-product-card-{spuId}`、`product-list-card-{spuId}`、`detail-spec-option-{value}`、`detail-add-cart`、`detail-buy-now`、`cart-checkout-btn`；
