@@ -123,6 +123,34 @@ const basePages = {
             navigationBarTitleText: '商品详情',
           },
         },
+        {
+          path: 'address/list',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '收货地址',
+          },
+        },
+        {
+          path: 'address/edit',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '编辑收货地址',
+          },
+        },
+        {
+          path: 'order/confirm',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '确认订单',
+          },
+        },
+        {
+          path: 'order/pay-result',
+          type: 'page',
+          style: {
+            navigationBarTitleText: '收银台',
+          },
+        },
       ],
     },
     // === EXT:MALL:END ===

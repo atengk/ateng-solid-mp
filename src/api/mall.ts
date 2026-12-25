@@ -376,3 +376,326 @@ export async function deleteMallCartItems(payload: MallCartDeleteRequest): Promi
   })
   return normalizeCart(data)
 }
+
+export type MallOrderSource = 'CART' | 'DIRECT_BUY'
+export type MallOrderStatus = 'PENDING_PAY' | 'PENDING_SHIP' | 'SHIPPED' | 'COMPLETED' | 'CLOSED'
+export type MallOrderAfterSaleStatus = 'NONE' | 'PROCESSING' | 'REFUNDED' | 'CLOSED'
+export type PayChannelType = 'WECHAT_PAY' | 'MOCK' | 'ALIPAY'
+export type PayTradeScene = 'JSAPI' | 'H5' | 'NATIVE' | 'APP' | 'PC_PAGE'
+
+/**
+ * 收货地址视图（本人维护接口返回明文手机号）。
+ */
+export interface MallAddressVO {
+  id: string
+  receiverName: string
+  receiverPhone: string
+  provinceName: string
+  provinceCode?: string | null
+  cityName: string
+  cityCode?: string | null
+  districtName: string
+  districtCode?: string | null
+  detailAddress: string
+  isDefault: 0 | 1
+}
+
+export interface MallAddressSaveRequest {
+  receiverName: string
+  receiverPhone: string
+  provinceName: string
+  provinceCode?: string
+  cityName: string
+  cityCode?: string
+  districtName: string
+  districtCode?: string
+  detailAddress: string
+  isDefault?: 0 | 1
+}
+
+export interface MallOrderItemVO {
+  id: string
+  spuId: string
+  skuId: string
+  spuName: string
+  specLabel: string
+  imageKey?: string | null
+  imageUrl: string
+  unitPrice: DecimalString
+  qty: number
+  subtotal: DecimalString
+}
+
+export interface MallOrderAfterSaleSummaryVO {
+  id: string
+  afterSaleNo: string
+  afterSaleType: string
+  status: string
+  refundAmount: DecimalString
+  createTime: string
+}
+
+export interface MallOrderPreviewRequest {
+  source: MallOrderSource
+  skuId?: string
+  qty?: number
+}
+
+export interface MallOrderPreviewVO {
+  source: MallOrderSource
+  items: MallOrderItemVO[]
+  goodsAmount: DecimalString
+  freightAmount: DecimalString
+  payAmount: DecimalString
+  totalQty: number
+  payAvailable: boolean
+  mockPayEnabled: boolean
+}
+
+export interface MallOrderCreateRequest {
+  source: MallOrderSource
+  skuId?: string
+  qty?: number
+  addressId: string
+  expectedPayAmount?: DecimalString
+  clientOrderToken?: string
+  buyerRemark?: string
+}
+
+export interface MallOrderVO {
+  id: string
+  orderNo: string
+  status: MallOrderStatus
+  afterSaleStatus: MallOrderAfterSaleStatus
+  goodsAmount: DecimalString
+  freightAmount: DecimalString
+  payAmount: DecimalString
+  receiverName: string
+  receiverPhone: string
+  receiverRegion: string
+  receiverAddress: string
+  buyerRemark?: string | null
+  payOrderNo?: string | null
+  payChannel?: string | null
+  payTime?: string | null
+  expireTime: string
+  shipCompany?: string | null
+  shipNo?: string | null
+  shipTime?: string | null
+  receiveTime?: string | null
+  closeTime?: string | null
+  closeReason?: string | null
+  createTime: string
+  payAvailable: boolean
+  mockPayEnabled: boolean
+  items: MallOrderItemVO[]
+  latestAfterSale?: MallOrderAfterSaleSummaryVO | null
+}
+
+export interface MallOrderPayRequest {
+  channel: PayChannelType
+  tradeScene?: PayTradeScene
+  appId?: string
+  returnUrl?: string
+}
+
+export interface PayUnifiedOrderResult {
+  available: boolean
+  payOrderNo?: string | null
+  channel?: PayChannelType | null
+  tradeScene?: PayTradeScene | null
+  merchantCode?: string | null
+  status?: string | null
+  amount?: DecimalString | null
+  qrCode?: string | null
+  payUrl?: string | null
+  formHtml?: string | null
+  orderString?: string | null
+  prepayId?: string | null
+  jsapiParamsJson?: string | null
+  appParamsJson?: string | null
+  expireTime?: string | null
+}
+
+export interface MallOrderMockPayRequest {
+  reason?: string
+}
+
+export interface MallMockPayResultVO {
+  orderNo: string
+  payOrderNo?: string | null
+  confirmed: boolean
+  orderStatus: MallOrderStatus
+  payStatus?: string | null
+  message?: string | null
+}
+
+function normalizeAddress(addr: MallAddressVO): MallAddressVO {
+  return {
+    ...addr,
+    id: toStringId(addr.id),
+    receiverName: addr.receiverName ?? '',
+    receiverPhone: addr.receiverPhone ?? '',
+    provinceName: addr.provinceName ?? '',
+    cityName: addr.cityName ?? '',
+    districtName: addr.districtName ?? '',
+    detailAddress: addr.detailAddress ?? '',
+    isDefault: (Number(addr.isDefault ?? 0) === 1 ? 1 : 0) as 0 | 1,
+  }
+}
+
+function normalizeOrderItem(item: MallOrderItemVO): MallOrderItemVO {
+  return {
+    ...item,
+    id: toStringId(item.id),
+    spuId: toStringId(item.spuId),
+    skuId: toStringId(item.skuId),
+    qty: Number(item.qty ?? 0),
+    imageUrl: item.imageUrl ?? '',
+  }
+}
+
+function normalizeOrder(order: MallOrderVO): MallOrderVO {
+  return {
+    ...order,
+    id: toStringId(order.id),
+    orderNo: order.orderNo ?? '',
+    payAvailable: Boolean(order.payAvailable),
+    mockPayEnabled: Boolean(order.mockPayEnabled),
+    items: Array.isArray(order.items) ? order.items.map(normalizeOrderItem) : [],
+    latestAfterSale: order.latestAfterSale
+      ? { ...order.latestAfterSale, id: toStringId(order.latestAfterSale.id) }
+      : null,
+  }
+}
+
+/**
+ * 获取当前会员收货地址列表（GET /app/mall/addresses）。
+ */
+export async function listMallAddresses(): Promise<MallAddressVO[]> {
+  const data = await request<MallAddressVO[]>({
+    url: '/app/mall/addresses',
+    method: 'GET',
+  })
+  return Array.isArray(data) ? data.map(normalizeAddress) : []
+}
+
+/**
+ * 新增收货地址（POST /app/mall/addresses）。
+ */
+export async function createMallAddress(payload: MallAddressSaveRequest): Promise<MallAddressVO> {
+  const data = await request<MallAddressVO>({
+    url: '/app/mall/addresses',
+    method: 'POST',
+    data: payload,
+  })
+  return normalizeAddress(data)
+}
+
+/**
+ * 编辑本人收货地址（PUT /app/mall/addresses/{id}）。
+ */
+export async function updateMallAddress(
+  id: string,
+  payload: MallAddressSaveRequest,
+): Promise<MallAddressVO> {
+  const data = await request<MallAddressVO>({
+    url: `/app/mall/addresses/${encodeURIComponent(id.trim())}`,
+    method: 'PUT',
+    data: payload,
+  })
+  return normalizeAddress(data)
+}
+
+/**
+ * 设为默认收货地址（PUT /app/mall/addresses/{id}/default）。
+ */
+export async function setDefaultMallAddress(id: string): Promise<MallAddressVO> {
+  const data = await request<MallAddressVO>({
+    url: `/app/mall/addresses/${encodeURIComponent(id.trim())}/default`,
+    method: 'PUT',
+  })
+  return normalizeAddress(data)
+}
+
+/**
+ * 删除本人收货地址（DELETE /app/mall/addresses/{id}）。
+ */
+export function deleteMallAddress(id: string): Promise<void> {
+  return request<void>({
+    url: `/app/mall/addresses/${encodeURIComponent(id.trim())}`,
+    method: 'DELETE',
+  })
+}
+
+/**
+ * 结算金额预览（POST /app/mall/orders/preview）。
+ */
+export async function previewMallOrder(payload: MallOrderPreviewRequest): Promise<MallOrderPreviewVO> {
+  const data = await request<MallOrderPreviewVO>({
+    url: '/app/mall/orders/preview',
+    method: 'POST',
+    data: payload,
+  })
+  return {
+    source: data?.source ?? payload.source,
+    items: Array.isArray(data?.items) ? data.items.map(normalizeOrderItem) : [],
+    goodsAmount: data?.goodsAmount ?? '0.00',
+    freightAmount: data?.freightAmount ?? '0.00',
+    payAmount: data?.payAmount ?? '0.00',
+    totalQty: Number(data?.totalQty ?? 0),
+    payAvailable: Boolean(data?.payAvailable),
+    mockPayEnabled: Boolean(data?.mockPayEnabled),
+  }
+}
+
+/**
+ * 提交订单（POST /app/mall/orders；支持 expectedPayAmount 防跳价与 clientOrderToken 防重）。
+ */
+export async function createMallOrder(payload: MallOrderCreateRequest): Promise<MallOrderVO> {
+  const data = await request<MallOrderVO>({
+    url: '/app/mall/orders',
+    method: 'POST',
+    data: payload,
+  })
+  return normalizeOrder(data)
+}
+
+/**
+ * 查询本人订单详情（GET /app/mall/orders/{orderNo}）。
+ */
+export async function getMallOrderDetail(orderNo: string): Promise<MallOrderVO> {
+  const data = await request<MallOrderVO>({
+    url: `/app/mall/orders/${encodeURIComponent(orderNo.trim())}`,
+    method: 'GET',
+  })
+  return normalizeOrder(data)
+}
+
+/**
+ * 发起或重拉订单支付（POST /app/mall/orders/{orderNo}/pay）。
+ */
+export function initiateMallOrderPay(
+  orderNo: string,
+  payload: MallOrderPayRequest,
+): Promise<PayUnifiedOrderResult> {
+  return request<PayUnifiedOrderResult>({
+    url: `/app/mall/orders/${encodeURIComponent(orderNo.trim())}/pay`,
+    method: 'POST',
+    data: payload,
+  })
+}
+
+/**
+ * 非生产环境受控模拟确认支付（POST /app/mall/orders/{orderNo}/mock-pay）。
+ */
+export function confirmMallOrderMockPay(
+  orderNo: string,
+  payload: MallOrderMockPayRequest = {},
+): Promise<MallMockPayResultVO> {
+  return request<MallMockPayResultVO>({
+    url: `/app/mall/orders/${encodeURIComponent(orderNo.trim())}/mock-pay`,
+    method: 'POST',
+    data: payload,
+  })
+}

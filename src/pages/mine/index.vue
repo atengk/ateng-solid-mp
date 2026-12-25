@@ -62,6 +62,15 @@ function handleOpenAbout(): void {
   uni.navigateTo({ url: '/pages-member/about/index?tab=about' })
 }
 
+// === EXT:MALL:START ===
+function handleOpenAddressList(): void {
+  if (!authStore.ensureLogin({ path: '/pages-mall/address/list', isTabBar: false })) {
+    return
+  }
+  uni.navigateTo({ url: '/pages-mall/address/list' })
+}
+// === EXT:MALL:END ===
+
 function handleMallPlaceholderClick(label: string): void {
   if (!authStore.ensureLogin({ path: '/pages/mine/index', isTabBar: true })) {
     return
@@ -160,7 +169,7 @@ function handleLogout(): void {
           v-if="tenantStore.mallEnabled"
           title="收货地址"
           is-link
-          @click="handleMallPlaceholderClick('收货地址')"
+          @click="handleOpenAddressList"
         />
         <wd-cell
           v-if="tenantStore.mallEnabled"
