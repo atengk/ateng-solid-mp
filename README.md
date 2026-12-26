@@ -2,9 +2,64 @@
 
 > `ateng-solid` 官方 C 端移动端消费端工程（Polyrepo 独立子仓），仅面向 **微信小程序（一等公民）** 与 **H5（本地预览与下游 E2E 载体，`hash` 路由）**，独占消费后端 `/app/**`（`satoken-app` + 无感 `X-Tenant-Id`）契约；依据根仓 `ADR-0013` 显式豁免 `ateng-ui` / `yalc` 门禁，严禁引入 `@atengk/*` 或 `APP-PLUS`。依赖精确版本真源见 [`package.json`](./package.json)。
 
-- **快速索引**：[AI 索引 llms.txt](./llms.txt) · [工程规范 AGENTS.md](./AGENTS.md) · [领域词汇表 CONTEXT.md](./CONTEXT.md) · [子仓 ADR-0001](./docs/adr/0001-custom-tabbar-and-thin-native-transport.md) · [Specs 索引](./docs/specs/README.md)
+- **快速索引**：[部署与上线指南](./docs/deployment.md) · [AI 索引 llms.txt](./llms.txt) · [工程规范 AGENTS.md](./AGENTS.md) · [领域词汇表 CONTEXT.md](./CONTEXT.md) · [子仓 ADR-0001](./docs/adr/0001-custom-tabbar-and-thin-native-transport.md) · [Specs 索引](./docs/specs/README.md)
 - **开源许可**：[LICENSE](./LICENSE)（Apache-2.0） · [NOTICE](./NOTICE)（保留 `skiyee/unibest` 与 `@wot-ui/ui` 上游 MIT 声明）
 - **当前验证水位**：全站 19 页、40 项 `/app/**` 强类型手写契约与五步质量门禁（`typecheck` / `lint` / **10 组离线 Vitest 单测** / `build:h5` / `build:mp-weixin` / `check:size`，主包 `< 1.8 MiB`）均已完成工程收口；`Spec 11D` 单体 / Cloud 双态 H5 手机视口（`390×844`）全端协同自动化 E2E 套件（`--suite ext-member` / `ext-mall` / `mp`）与脚手架脱壳 `v1.3`（`single-mp` 与单裁 `mall`）均已落地收口（全量实跑验收按需触发）；微信开发者工具真机扫码与真实微信 `JSAPI` 支付请按根仓 `atengk/ateng-solid` 的 `docs/specs/phase3-spec11d-e2e-and-customize.md` 第 6 章人工签收清单执行。
+
+---
+
+## 界面预览
+
+> 移动端基于 `390×844` 手机视口 H5 实拍（与微信小程序共用页面与组件），配套后台治理端基于 `1440×900` 桌面视口在自研版（`ateng-solid-admin-web`）与 VBen 生态版（`ateng-solid-admin-web-vben`）双轨实拍。
+
+### 移动端消费端（`390×844` H5 实拍）
+
+| 商城首页（门店切换 · 轮播 · 推荐） | 商品详情（结构化图文零 HTML） | SKU 规格矩阵（实时库存与缺货置灰） | 购物车（勾选汇总与去结算） |
+| :---: | :---: | :---: | :---: |
+| ![商城首页](./docs/assets/screenshots/mp-home.webp) | ![商品详情](./docs/assets/screenshots/mp-product-detail.webp) | ![SKU 规格矩阵](./docs/assets/screenshots/mp-product-sku.webp) | ![购物车](./docs/assets/screenshots/mp-cart.webp) |
+
+<details>
+<summary>展开查看其余 8 张移动端分类、登录、交易、售后与个人中心截图</summary>
+
+| 商品分类（两级联动树） | 确认订单（地址快照与防跳价） | 倒计时收银台（H5 沙箱模拟支付） | 我的订单（5 状态 Tab 与倒计时） |
+| :---: | :---: | :---: | :---: |
+| ![商品分类](./docs/assets/screenshots/mp-category.webp) | ![确认订单](./docs/assets/screenshots/mp-order-confirm.webp) | ![倒计时收银台](./docs/assets/screenshots/mp-order-pay.webp) | ![我的订单](./docs/assets/screenshots/mp-order-list.webp) |
+| **整单售后详情（审核与退货物流）** | **我的中心（会员卡与订单入口）** | **会员资料（头像与脱敏绑号）** | **会员登录（短信与非生产演示登录）** |
+| ![整单售后详情](./docs/assets/screenshots/mp-after-sale-detail.webp) | ![我的中心](./docs/assets/screenshots/mp-mine.webp) | ![会员资料](./docs/assets/screenshots/mp-profile.webp) | ![会员登录](./docs/assets/screenshots/mp-login.webp) |
+
+</details>
+
+### 配套后台治理端（`1440×900` 桌面实拍 · 双管理端协同）
+
+| 自研管理端 · 商品管理 (`ateng-solid-admin-web`) | VBen 生态端 · 商品管理 (`ateng-solid-admin-web-vben`) |
+| :---: | :---: |
+| ![自研管理端商品管理](./docs/assets/screenshots/admin-mall-products.webp) | ![VBen 生态端商品管理](./docs/assets/screenshots/vben-mall-products.webp) |
+
+<details>
+<summary>展开查看自研管理端（ateng-solid-admin-web）其余 6 张会员与商城管理截图</summary>
+
+| 会员管理（脱敏列表与强退离线） | 终端应用配置（多端 AppID 与掩码密钥） |
+| :---: | :---: |
+| ![自研管理端会员管理](./docs/assets/screenshots/admin-member-users.webp) | ![自研管理端终端应用配置](./docs/assets/screenshots/admin-member-clients.webp) |
+| **首页配置（轮播与站内白名单跳转）** | **商品分类（两级树形分类管理）** |
+| ![自研管理端首页配置](./docs/assets/screenshots/admin-mall-banners.webp) | ![自研管理端商品分类](./docs/assets/screenshots/admin-mall-categories.webp) |
+| **订单管理（加密手机号检索与履约发货）** | **售后退款（整单审核与退货退款）** |
+| ![自研管理端订单管理](./docs/assets/screenshots/admin-mall-orders.webp) | ![自研管理端售后退款](./docs/assets/screenshots/admin-mall-after-sales.webp) |
+
+</details>
+
+<details>
+<summary>展开查看 VBen 生态端（ateng-solid-admin-web-vben）其余 6 张会员与商城管理截图</summary>
+
+| 会员管理（脱敏列表与强退离线） | 终端应用配置（多端 AppID 与掩码密钥） |
+| :---: | :---: |
+| ![VBen 生态端会员管理](./docs/assets/screenshots/vben-member-users.webp) | ![VBen 生态端终端应用配置](./docs/assets/screenshots/vben-member-clients.webp) |
+| **首页配置（轮播与站内白名单跳转）** | **商品分类（两级树形分类管理）** |
+| ![VBen 生态端首页配置](./docs/assets/screenshots/vben-mall-banners.webp) | ![VBen 生态端商品分类](./docs/assets/screenshots/vben-mall-categories.webp) |
+| **订单管理（加密手机号检索与履约发货）** | **售后退款（整单审核与退货退款）** |
+| ![VBen 生态端订单管理](./docs/assets/screenshots/vben-mall-orders.webp) | ![VBen 生态端售后退款](./docs/assets/screenshots/vben-mall-after-sales.webp) |
+
+</details>
 
 ---
 
@@ -105,6 +160,8 @@ pnpm preview          # 预览 dist/build/h5 生产构建产物
 # 五步质量门禁与主包体积守卫（主包剔除 pages-member/ 与 pages-mall/ 后严格 < 1.8 MiB）
 pnpm typecheck && pnpm lint && pnpm test && pnpm build:h5 && pnpm build:mp-weixin && pnpm check:size
 ```
+
+> 生产上线、后端/微信公众平台配置、提审发布与可选 H5 Nginx 托管说明详见独立文档：[部署与上线指南](./docs/deployment.md)。
 
 ---
 

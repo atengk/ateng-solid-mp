@@ -402,6 +402,7 @@ function handleGoCart(): void {
         v-model="specSheetVisible"
         position="bottom"
         closable
+        :z-index="100"
         safe-area-inset-bottom
         custom-style="border-top-left-radius: 16px; border-top-right-radius: 16px;"
       >

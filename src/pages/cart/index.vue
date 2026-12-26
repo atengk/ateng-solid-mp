@@ -7,7 +7,7 @@
  */
 
 import { onShow } from '@dcloudio/uni-app'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { MallCartItemVO } from '@/api/mall'
 import { resolveMediaUrl } from '@/api/request'
 import { AppApiError } from '@/api/types'
@@ -38,10 +38,20 @@ const allSelectedModel = computed({
 })
 
 onShow(() => {
-  if (tenantStore.mallEnabled && authStore.isLoggedIn) {
+  if (tenantStore.bootStatus === 'ready' && tenantStore.mallEnabled && authStore.isLoggedIn) {
     cartStore.fetchCart()
   }
 })
+
+// 冷启动直达购物车页时 boot-config 往往晚于 onShow 完成，就绪后自动补拉购物车避免空态滞留
+watch(
+  () => [tenantStore.bootStatus, tenantStore.mallEnabled, tenantStore.effectiveTenantId, authStore.isLoggedIn] as const,
+  ([status, enabled, , loggedIn]) => {
+    if (status === 'ready' && enabled && loggedIn) {
+      cartStore.fetchCart()
+    }
+  },
+)
 
 function handleGoLogin(): void {
   authStore.ensureLogin({ path: '/pages/cart/index', isTabBar: true })
@@ -157,8 +167,18 @@ function handleCheckout(): void {
 
 <template>
   <view class="min-h-screen bg-canvas p-4 pb-32">
+    <view
+      v-if="tenantStore.bootStatus === 'idle' || tenantStore.bootStatus === 'loading'"
+      class="flex items-center justify-center py-20 text-xs text-[#64748B]"
+    >
+      <wd-loading size="20px" />
+      <text class="ml-2">
+        正在加载门店配置...
+      </text>
+    </view>
+
     <EmptyState
-      v-if="!tenantStore.mallEnabled"
+      v-else-if="!tenantStore.mallEnabled"
       icon="info-circle"
       title="当前门店未开通商城服务"
       description="您仍可在首页与个人中心管理会员信息。"

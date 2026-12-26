@@ -158,17 +158,23 @@ export const useTenantStore = defineStore(
         pendingEntryTarget.value = { ...parsed }
       }
 
+      // 必须在任何 await 前先置 loading，避免 home/index.vue onShow 看到 idle 后并发重入 bootstrap
+      bootStatus.value = 'loading'
+      bootError.value = null
+
       const incomingTenantId = options.forceTenantId?.trim() || parsed.tenantId
       if (incomingTenantId && incomingTenantId !== effectiveTenantId.value) {
-        // 扫码或深链跨店直入时静默清空旧门店会话与购物车，避免串号或商品闪现
-        if (getAuthSessionBridge().hasActiveSession()) {
+        // 扫码或深链跨店直入时先按旧门店上下文注销远端会话与 Cookie，避免 H5 Cookie 残留导致 Cloud 网关将 X-Tenant-Id 锁死回旧门店
+        const authBridge = getAuthSessionBridge()
+        if (authBridge.hasActiveSession()) {
+          await authBridge.logoutRemoteAndClear()
+        }
+        else {
           clearSessionForStoreChange()
         }
         effectiveTenantId.value = incomingTenantId
       }
 
-      bootStatus.value = 'loading'
-      bootError.value = null
       try {
         const config = await getBootConfig(options.appId)
         applyBootConfig(config)

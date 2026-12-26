@@ -12,6 +12,7 @@
 ## 核心入口文档
 
 - [工程门面 README](./README.md): 全站 19 页矩阵、40 项 `/app/**` 契约速查、目录结构、本地启动与门禁命令
+- [部署与上线指南](./docs/deployment.md): 微信小程序发布边界、后端 `prod` 守卫、微信后台域名配置、构建提审与可选 H5 Nginx 托管
 - [工程规范 AGENTS](./AGENTS.md): 依赖边界、平台红线、`EXT:MALL` 裁剪围栏与 Git 纪律
 - [领域词汇表 CONTEXT](./CONTEXT.md): 消费端核心业务术语与禁用反模式词
 - [ADR-0001 自定义双态底栏与原生极薄传输层](./docs/adr/0001-custom-tabbar-and-thin-native-transport.md): 双态底栏、极薄传输层与单活会话切店清态决策

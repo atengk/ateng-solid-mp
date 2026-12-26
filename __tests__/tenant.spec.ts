@@ -70,7 +70,7 @@ describe('stores/tenant 启动引导与单活切店清态', () => {
     })
   })
 
-  it('扫码跨店直入时静默清空旧登录态与购物车并切换新门店', async () => {
+  it('扫码跨店直入时先按旧门店上下文注销远端会话与购物车再切换新门店', async () => {
     const clearCart = vi.fn()
     registerCartLifecycleHooks({ clearCart })
 
@@ -79,10 +79,15 @@ describe('stores/tenant 启动引导与单活切店清态', () => {
     tenantStore.effectiveTenantId = '1001'
     authStore.tokenValue = 'old-session-token'
 
-    fakeUniState.requestHandler = () => bootConfigResponse({
-      effectiveTenantId: '2002',
-      tenantName: '云栖概念店',
-    })
+    fakeUniState.requestHandler = (call) => {
+      if (call.url.includes('/app/auth/logout')) {
+        return { statusCode: 200, data: { code: 200, msg: 'ok', data: null, success: true } }
+      }
+      return bootConfigResponse({
+        effectiveTenantId: '2002',
+        tenantName: '云栖概念店',
+      })
+    }
 
     const ok = await tenantStore.bootstrap({
       launchOptions: { query: { scene: 't=2002&p=5005' } },
@@ -94,6 +99,48 @@ describe('stores/tenant 启动引导与单活切店清态', () => {
     expect(tenantStore.effectiveTenantId).toBe('2002')
     expect(tenantStore.tenantName).toBe('云栖概念店')
     expect(tenantStore.pendingEntryTarget?.spuId).toBe('5005')
+    expect(fakeUniState.requestCalls).toHaveLength(2)
+    expect(fakeUniState.requestCalls[0]?.method).toBe('POST')
+    expect(fakeUniState.requestCalls[0]?.url).toContain('/app/auth/logout')
+    expect(fakeUniState.requestCalls[0]?.header?.['X-Tenant-Id']).toBe('1001')
+    expect(fakeUniState.requestCalls[0]?.header?.['satoken-app']).toBe('old-session-token')
+    expect(fakeUniState.requestCalls[1]?.method).toBe('GET')
+    expect(fakeUniState.requestCalls[1]?.url).toContain('/app/auth/boot-config')
+    expect(fakeUniState.requestCalls[1]?.header?.['X-Tenant-Id']).toBe('2002')
+    expect(fakeUniState.requestCalls[1]?.header?.['satoken-app']).toBeUndefined()
+  })
+
+  it('扫码跨店直入时远端注销返 401 仍清态切换新门店且不跳转登录页', async () => {
+    const clearCart = vi.fn()
+    registerCartLifecycleHooks({ clearCart })
+
+    const authStore = useAuthStore()
+    const tenantStore = useTenantStore()
+    tenantStore.effectiveTenantId = '1001'
+    authStore.tokenValue = 'expired-session-token'
+
+    fakeUniState.requestHandler = (call) => {
+      if (call.url.includes('/app/auth/logout')) {
+        return {
+          statusCode: 401,
+          data: { code: 401, msg: '登录已失效', data: null, success: false },
+        }
+      }
+      return bootConfigResponse({
+        effectiveTenantId: '2002',
+        tenantName: '云栖概念店',
+      })
+    }
+
+    const ok = await tenantStore.bootstrap({
+      launchOptions: { query: { scene: 't=2002' } },
+    })
+
+    expect(ok).toBe(true)
+    expect(authStore.isLoggedIn).toBe(false)
+    expect(clearCart).toHaveBeenCalled()
+    expect(tenantStore.effectiveTenantId).toBe('2002')
+    expect(fakeUniState.navigationCalls.some(item => item.url.includes('/pages/auth/login'))).toBe(false)
   })
 
   it('主动切店：取消二次确认保持原状，确认后注销旧会话并清购物车', async () => {

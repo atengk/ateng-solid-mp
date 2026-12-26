@@ -7,7 +7,7 @@
  */
 
 import { onShow } from '@dcloudio/uni-app'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { getMallCategoryTree } from '@/api/mall'
 import type { MallPublicCategoryTreeVO } from '@/api/mall'
 import { resolveMediaUrl } from '@/api/request'
@@ -67,6 +67,16 @@ onShow(() => {
   loadCategories(lastLoadedTenantId !== tenantStore.effectiveTenantId)
 })
 
+// 冷启动直达分类页时 boot-config 往往晚于 onShow 返回，就绪后补拉分类树并消除误判闪屏
+watch(
+  () => [tenantStore.bootStatus, tenantStore.mallEnabled, tenantStore.effectiveTenantId] as const,
+  ([status, enabled, tenantId]) => {
+    if (status === 'ready' && enabled) {
+      loadCategories(lastLoadedTenantId !== tenantId)
+    }
+  },
+)
+
 function handleSelectParent(category: MallPublicCategoryTreeVO): void {
   activeParentId.value = category.id
 }
@@ -80,7 +90,17 @@ function handleOpenProductList(categoryId: string, title: string): void {
 
 <template>
   <view class="min-h-screen bg-canvas">
-    <view v-if="!tenantStore.mallEnabled" class="p-4">
+    <view
+      v-if="tenantStore.bootStatus === 'idle' || tenantStore.bootStatus === 'loading'"
+      class="flex items-center justify-center py-20 text-xs text-[#64748B]"
+    >
+      <wd-loading size="20px" />
+      <text class="ml-2">
+        正在加载门店配置...
+      </text>
+    </view>
+
+    <view v-else-if="!tenantStore.mallEnabled" class="p-4">
       <EmptyState
         icon="info-circle"
         title="当前门店未开通商城服务"
