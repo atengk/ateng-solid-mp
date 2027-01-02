@@ -24,8 +24,8 @@ export default defineManifestConfig({
   'name': env.VITE_APP_TITLE || 'Ateng Solid 精品商城',
   'appid': '',
   'description': 'ateng-solid 官方 C 端移动端小程序与 H5 消费端',
-  'versionName': '0.1.0',
-  'versionCode': '100',
+  'versionName': '1.2.0',
+  'versionCode': '10200',
   'transformPx': false,
   'locale': 'zh-Hans',
   'h5': {

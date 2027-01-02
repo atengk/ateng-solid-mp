@@ -1,7 +1,7 @@
 {
   "name": "ateng-solid-mp",
   "type": "module",
-  "version": "0.1.0",
+  "version": "1.2.0",
   "private": true,
   "packageManager": "pnpm@11.21.0",
   "description": "ateng-solid 官方移动端小程序消费端 (UniApp Vue 3 + TypeScript Strict + Wot UI v2 + UnoCSS + 微信小程序 / H5)",
