@@ -22,19 +22,28 @@ custom_bump_version() {
   local FULL_VERSION="v$1" # 带 v 前缀的完整标签，如 "v1.2.0"
   : "${RAW_VERSION}" "${FULL_VERSION}"
 
-  # --- [选项 1] Java (Maven) ---
-  # mvn versions:set -DnewVersion="$RAW_VERSION" -DgenerateBackupPoms=false
-
-  # --- [选项 2] Node.js (npm / pnpm) ---
+  # 同步更新 package.json 与 manifest.config.ts 的 versionName / versionCode
   npm version "$RAW_VERSION" --no-git-tag-version --allow-same-version
 
-  # --- [选项 3] Rust (Cargo) ---
-  # cargo set-version "$RAW_VERSION"
+  if [ -f "manifest.config.ts" ]; then
+    node -e '
+      const fs = require("node:fs");
+      const rawVersion = process.argv[1];
+      const core = rawVersion.split(/[-+]/)[0];
+      const [major = 0, minor = 0, patch = 0] = core.split(".").map((n) => Number.parseInt(n, 10) || 0);
+      const versionCode = String(major * 10000 + minor * 100 + patch);
+      const filePath = "manifest.config.ts";
+      let content = fs.readFileSync(filePath, "utf8");
+      const nameRe = /(\x27versionName\x27\s*:\s*\x27)[^\x27]+(\x27)/;
+      const codeRe = /(\x27versionCode\x27\s*:\s*\x27)[^\x27]+(\x27)/;
+      if (!nameRe.test(content) || !codeRe.test(content)) {
+        throw new Error("未在 manifest.config.ts 中找到 versionName 或 versionCode 字段");
+      }
+      content = content.replace(nameRe, `$1${rawVersion}$2`).replace(codeRe, `$1${versionCode}$2`);
+      fs.writeFileSync(filePath, content, "utf8");
+    ' "$RAW_VERSION"
+  fi
 
-  # --- [选项 4] Python (Poetry) ---
-  # poetry version "$RAW_VERSION"
-
-  # 若本项目无需更新任何文件（如 Go 项目或纯通用底座），保持此处为空即可。
   return 0
 }
 

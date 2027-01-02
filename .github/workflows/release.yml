@@ -1,6 +1,7 @@
 # ==============================================================================
-# 工作流：ateng-solid-mp 自动化发版流水线 (GitHub Release)
-# 说明：仅归档 H5 与微信小程序静态构建产物及校验和，不发布 H5 Docker 镜像
+# 工作流：ateng-solid-mp 自动化发版流水线 (GitHub Release + 可选 H5 SSH 静态部署)
+# 说明：归档 H5 与微信小程序静态构建产物及校验和，不发布 H5 Docker 镜像；
+#       正式发版时按需通过 SSH 将 H5 静态包原子部署至宿主机 Nginx 目录。
 # ==============================================================================
 
 name: MiniProgram Release
@@ -69,6 +70,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [gate-test]
     timeout-minutes: 15
+    permissions:
+      contents: write
     outputs:
       tag_name: ${{ steps.meta.outputs.tag_name }}
       is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
@@ -109,6 +112,14 @@ jobs:
               echo "::error::标签 [$TAG_NAME] 不符合 SemVer 规范！"
               exit 1
             fi
+            DEFAULT_BRANCH="${{ github.event.repository.default_branch }}"
+            DEFAULT_BRANCH="${DEFAULT_BRANCH:-main}"
+            git fetch origin "$DEFAULT_BRANCH"
+            TAG_COMMIT=$(git rev-parse HEAD)
+            if ! git merge-base --is-ancestor "$TAG_COMMIT" "origin/$DEFAULT_BRANCH"; then
+              echo "::error::标签 [$TAG_NAME] 未合入主干分支 [$DEFAULT_BRANCH]！"
+              exit 1
+            fi
           fi
           RAW_VERSION="${TAG_NAME#v}"
           echo "tag_name=$TAG_NAME" >> "$GITHUB_OUTPUT"
@@ -129,16 +140,33 @@ jobs:
           cache: pnpm
 
       - name: 构建双端产物并生成校验和
+        env:
+          RELEASE_RAW_VERSION: ${{ steps.meta.outputs.raw_version }}
+          RELEASE_TAG_NAME: ${{ steps.meta.outputs.tag_name }}
+          VITE_API_BASE_URL: ${{ vars.MP_API_BASE_URL }}
         run: |
           mkdir -p release-assets
           pnpm install --frozen-lockfile
-          npm version "${{ steps.meta.outputs.raw_version }}" --no-git-tag-version --allow-same-version
+          npm version "${RELEASE_RAW_VERSION}" --no-git-tag-version --allow-same-version
+          if [ -f manifest.config.ts ]; then
+            node -e '
+              const fs = require("node:fs");
+              const rawVersion = process.env.RELEASE_RAW_VERSION;
+              const core = rawVersion.split(/[-+]/)[0];
+              const [major = 0, minor = 0, patch = 0] = core.split(".").map((n) => Number.parseInt(n, 10) || 0);
+              const versionCode = String(major * 10000 + minor * 100 + patch);
+              const content = fs.readFileSync("manifest.config.ts", "utf8")
+                .replace(/(\x27versionName\x27\s*:\s*\x27)[^\x27]+(\x27)/, `$1${rawVersion}$2`)
+                .replace(/(\x27versionCode\x27\s*:\s*\x27)[^\x27]+(\x27)/, `$1${versionCode}$2`);
+              fs.writeFileSync("manifest.config.ts", content, "utf8");
+            '
+          fi
           pnpm run build
           if [ -d dist/build/h5 ]; then
-            tar -czf "release-assets/ateng-solid-mp-h5-${{ steps.meta.outputs.tag_name }}.tar.gz" -C dist/build/h5 .
+            tar -czf "release-assets/ateng-solid-mp-h5-${RELEASE_TAG_NAME}.tar.gz" -C dist/build/h5 .
           fi
           if [ -d dist/build/mp-weixin ]; then
-            tar -czf "release-assets/ateng-solid-mp-weixin-${{ steps.meta.outputs.tag_name }}.tar.gz" -C dist/build/mp-weixin .
+            tar -czf "release-assets/ateng-solid-mp-weixin-${RELEASE_TAG_NAME}.tar.gz" -C dist/build/mp-weixin .
           fi
           cd release-assets
           for file in *; do
@@ -197,3 +225,64 @@ jobs:
             release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  deploy-server:
+    name: 非阻断更新部署服务器 H5 静态站点 (mp-h5)
+    needs: [build-artifacts]
+    if: ${{ needs.build-artifacts.outputs.is_prerelease != 'true' }}
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: 检查服务器 SSH 凭据配置
+        id: ssh_gate
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          if [ -z "${SSH_HOST}" ] || [ -z "${SSH_USER}" ] || [ -z "${SSH_PRIVATE_KEY}" ]; then
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::未配置完整 SSH_HOST / SSH_USER / SSH_PRIVATE_KEY，跳过 H5 静态站点自动部署。"
+          else
+            echo "enabled=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: 下载 H5 构建归档制品
+        if: steps.ssh_gate.outputs.enabled == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: release-dist
+          path: release-assets
+
+      - name: 通过 SSH 流式原子部署 H5 产物至服务器
+        if: steps.ssh_gate.outputs.enabled == 'true'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/data/ateng-solid' }}
+          TAG_NAME: ${{ needs.build-artifacts.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          TARBALL="release-assets/ateng-solid-mp-h5-${TAG_NAME}.tar.gz"
+          if [ ! -f "${TARBALL}" ]; then
+            echo "::error::未找到 H5 构建产物 ${TARBALL}！"
+            exit 1
+          fi
+          KEY_FILE="$(mktemp)"
+          trap 'rm -f "${KEY_FILE}"' EXIT
+          printf '%s\n' "${SSH_PRIVATE_KEY}" | tr -d '\r' > "${KEY_FILE}"
+          chmod 600 "${KEY_FILE}"
+          ssh -i "${KEY_FILE}" \
+            -p "${SSH_PORT:-22}" \
+            -o StrictHostKeyChecking=accept-new \
+            -o ConnectTimeout=15 \
+            -o ServerAliveInterval=15 \
+            -o BatchMode=yes \
+            "${SSH_USER}@${SSH_HOST}" \
+            "bash -lc 'set -euo pipefail; if [ -x \"${DEPLOY_DIR}/deploy-mp-h5.sh\" ]; then \"${DEPLOY_DIR}/deploy-mp-h5.sh\" \"${TAG_NAME}\"; else echo \"::warning::未在服务器检测到可执行脚本 ${DEPLOY_DIR}/deploy-mp-h5.sh，跳过自动部署。\"; exit 1; fi'" \
+            < "${TARBALL}"
